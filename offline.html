@@ -1,0 +1,4176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#f4f2ec">
+  <meta name="description" content="Pass Forge — offline Web Crypto password and Diceware passphrase generator with real-time entropy and crack-time estimation.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Pass Forge">
+  <meta property="og:description" content="Offline Web Crypto password and Diceware passphrase generator with real-time entropy and crack-time estimation.">
+  <title>Pass Forge</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #f4f2ec;
+  --surface: #fffef9;
+  --surface-muted: #ebe8e0;
+  --ink: #1f2924;
+  --ink-soft: #54615a;
+  --accent: #254f43;
+  --accent-hover: #1d3f35;
+  --accent-ink: #ffffff;
+  --line: #dad7cd;
+  --digit: #1b4d89;
+  --symbol: #9a4021;
+  --lvl-0: #d5d2c8;
+  --lvl-1: #b43c32;
+  --lvl-2: #c5681d;
+  --lvl-3: #b08814;
+  --lvl-4: #327457;
+  --lvl-5: #1f5c4a;
+  --radius: 14px;
+  --radius-sm: 10px;
+  --tap-min: 44px;
+  --top-gap: 40px;
+  --mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  font: 100%/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+@supports (height: 1svh) {
+  :root { --top-gap: clamp(32px, 5svh, 56px); }
+}
+@media (max-height: 500px) {
+  :root { --top-gap: 20px; }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+           max(14px, env(safe-area-inset-right))
+           max(24px, env(safe-area-inset-bottom))
+           max(14px, env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+}
+
+main {
+  width: min(100%, 42rem);
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+  padding-inline: 2px;
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+.brand strong {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.brand .meta {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+.brand small, .byline {
+  font-size: inherit;
+  color: inherit;
+  white-space: nowrap;
+}
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button, select, #offline {
+  min-width: var(--tap-min);
+  min-height: 46px;
+  font: inherit;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  color: var(--ink);
+  padding: 8px 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 0.14s ease, filter 0.12s ease;
+}
+button:active { filter: brightness(0.92); }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+#language {
+  min-width: 6.8rem;
+  max-width: 9.2rem;
+  font-size: 0.9rem;
+  padding-inline: 8px 6px;
+  border-color: var(--line);
+  background: var(--surface);
+  white-space: nowrap;
+}
+#help {
+  width: 46px;
+  padding: 0;
+  font-weight: 700;
+  border-color: var(--line);
+  background: var(--surface);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 16px;
+  min-width: 0;
+}
+
+.hero-card {
+  display: grid;
+  gap: 14px;
+}
+
+.output-wrap {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 16px 14px;
+  min-height: 5.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.output-value {
+  font-family: var(--mono);
+  font-size: clamp(1.1rem, 3.6vw, 1.48rem);
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: 0.02em;
+  text-align: center;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  -webkit-user-select: text;
+  width: 100%;
+}
+.output-value .ch-letter { color: var(--ink); }
+.output-value .ch-digit { color: var(--digit); }
+.output-value .ch-symbol { color: var(--symbol); }
+.output-value.is-phrase {
+  word-break: break-word;
+  letter-spacing: 0.01em;
+}
+.output-value.is-empty {
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 0.96rem;
+}
+
+.meter-row {
+  display: grid;
+  gap: 8px;
+}
+.strength-bar {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  height: 7px;
+}
+.strength-bar span {
+  border-radius: 999px;
+  background: var(--lvl-0);
+  transition: background-color 0.2s ease;
+}
+.meter-row[data-level="1"] .strength-bar span:nth-child(-n+1) { background: var(--lvl-1); }
+.meter-row[data-level="2"] .strength-bar span:nth-child(-n+2) { background: var(--lvl-2); }
+.meter-row[data-level="3"] .strength-bar span:nth-child(-n+3) { background: var(--lvl-3); }
+.meter-row[data-level="4"] .strength-bar span:nth-child(-n+4) { background: var(--lvl-4); }
+.meter-row[data-level="5"] .strength-bar span:nth-child(-n+5) { background: var(--lvl-5); }
+
+.meter-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 1.5rem;
+  font-size: 0.9rem;
+}
+.strength-label {
+  font-weight: 600;
+  color: var(--ink);
+}
+.meter-row[data-level="1"] .strength-label { color: var(--lvl-1); }
+.meter-row[data-level="2"] .strength-label { color: #9c5115; }
+.meter-row[data-level="3"] .strength-label { color: #7e6109; }
+.meter-row[data-level="4"] .strength-label,
+.meter-row[data-level="5"] .strength-label { color: var(--lvl-5); }
+
+.entropy-pill {
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.entropy-pill b {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 48px;
+  gap: 8px;
+}
+.btn-primary, .btn-secondary, .btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-weight: 600;
+  min-height: 48px;
+  padding-inline: 12px;
+}
+.btn-primary {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-primary:hover { background: var(--accent-hover); }
+.btn-secondary {
+  background: var(--surface-muted);
+  border-color: var(--line);
+}
+.btn-icon {
+  padding: 0;
+  width: 48px;
+  background: var(--surface);
+  border-color: var(--line);
+}
+.btn-small {
+  min-height: 44px;
+  font-size: 0.9rem;
+  padding-inline: 14px;
+}
+
+.controls-card {
+  display: grid;
+  gap: 14px;
+}
+.segmented {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.segmented button {
+  min-height: 44px;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.segmented button[aria-selected="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px #00000014;
+}
+
+.mode-panel {
+  display: grid;
+  gap: 14px;
+}
+.mode-panel[hidden] { display: none; }
+
+.slider-group {
+  display: grid;
+  gap: 8px;
+}
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.label-row output {
+  font-family: var(--mono);
+  font-size: 1.1rem;
+  font-weight: 700;
+  min-width: 2.4ch;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+.stepper-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+}
+.btn-step {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  background: var(--bg);
+  border-color: var(--line);
+}
+input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
+
+.chip-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-weight: 600;
+  font-size: 0.94rem;
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+}
+.chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+.chip:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+.chip:has(input:focus-visible) {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sep-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+.sep-btn {
+  min-height: 44px;
+  padding: 6px 4px;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  font-weight: 600;
+  background: var(--bg);
+  border-color: var(--line);
+  overflow-wrap: anywhere;
+}
+.sep-btn[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.toggle-list {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding-block: 6px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+.toggle-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.toggle-row input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.check-field {
+  display: grid;
+  gap: 8px;
+}
+.check-field label {
+  font-weight: 600;
+  font-size: 0.94rem;
+}
+.input-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px 46px;
+  gap: 6px;
+  align-items: center;
+}
+#checkInput {
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 1rem;
+}
+.flag-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.flag-list:empty { display: none; }
+.flag-list li {
+  font-size: 0.84rem;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+.flag-list li.is-good {
+  background: #e3efe9;
+  border-color: #b7d3c6;
+  color: #1f4f3f;
+}
+.flag-list li.is-warn {
+  background: #f9ebe6;
+  border-color: #e4bdb1;
+  color: #8b331d;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  line-height: 1.45;
+}
+.hint-inline {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.crack-card {
+  display: grid;
+  gap: 10px;
+}
+.card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.card-head h2 {
+  margin: 0;
+  font-size: 0.96rem;
+  font-weight: 700;
+}
+.crack-list {
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+.crack-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid #e6e3da;
+}
+.crack-item dt {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: 0.88rem;
+  min-width: 0;
+}
+.crack-item dt small {
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+.crack-item dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.history-card {
+  padding: 0;
+  overflow: hidden;
+}
+.history-card summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 16px;
+  min-height: 48px;
+  font-weight: 600;
+  font-size: 0.94rem;
+  cursor: pointer;
+}
+.history-card summary::-webkit-details-marker { display: none; }
+.count-badge {
+  font-family: var(--mono);
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.history-body {
+  border-top: 1px solid var(--line);
+  padding: 12px 16px 14px;
+  display: grid;
+  gap: 10px;
+}
+.history-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.history-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid #e6e3da;
+}
+.history-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+.history-meta code {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  overflow-wrap: anywhere;
+  word-break: break-all;
+  color: var(--ink);
+  user-select: text;
+}
+.history-meta small {
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.history-empty {
+  color: var(--ink-soft);
+  font-size: 0.86rem;
+}
+
+/* Dialog & shared kit sections */
+dialog {
+  color: inherit;
+  width: min(92vw, 28rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+}
+dialog::backdrop { background: #1f29244d; }
+dialog form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+dialog h2 { margin: 0; font-size: 1.15rem; }
+dialog h3 { margin: 1rem 0 0.25rem; font-size: 0.98rem; }
+dialog p { margin: 0.35rem 0; font-size: 0.93rem; line-height: 1.5; }
+#close {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  font-size: 1.4rem;
+}
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  background: var(--surface-muted);
+  border-color: var(--line);
+  font-weight: 600;
+}
+#offline small { font-weight: 400; color: var(--ink-soft); }
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+}
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+footer a, summary { color: var(--accent); cursor: pointer; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
+
+#update[hidden] { display: none; }
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  margin-top: 0.6rem;
+  border-radius: 10px;
+  background: var(--surface-muted);
+  border-color: var(--line);
+  overflow-wrap: anywhere;
+}
+#update:disabled { opacity: 0.6; }
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+#versions[open] { padding-bottom: 10px; }
+#versions p { margin: 6px 0 12px; font-size: 0.92rem; line-height: 1.5; }
+.current-version { font-weight: 600; }
+#pastVersions { list-style: none; padding: 0; margin: 0; }
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+#pastVersions div { flex: 1 0 6rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pastVersions time { display: block; font-weight: 400; font-size: 0.85rem; color: var(--ink-soft); }
+#pastVersions a, #allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: inherit;
+  background: var(--surface-muted);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+#pastVersions span { display: flex; flex-wrap: wrap; gap: 6px; flex: 2 0 max-content; max-width: 100%; }
+#pastVersions a { flex: 1 0 auto; min-width: 4rem; max-width: 100%; overflow-wrap: break-word; }
+#allVersions { width: 100%; margin-top: 4px; cursor: pointer; }
+#versions [hidden] { display: none; }
+
+#toast {
+  position: fixed;
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.92rem;
+  max-width: min(92vw, 24rem);
+  text-align: center;
+  box-shadow: 0 6px 20px #0003;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+#toast:popover-open, #toast.show { opacity: 1; }
+
+@media (max-width: 420px) {
+  .card { padding: 14px; }
+  .chip-grid { gap: 6px; }
+  .sep-grid { gap: 4px; }
+  .sep-btn { font-size: 0.84rem; }
+  .crack-item { flex-wrap: wrap; }
+  .crack-item dd { margin-inline-start: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand">
+        <strong data-text="appName">Pass Forge</strong>
+        <span class="meta">
+          <small id="version" dir="ltr"></small>
+          <span class="byline" dir="ltr">by TaiOne</span>
+        </span>
+      </div>
+      <div class="header-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <section class="card hero-card" aria-label="Generated output">
+      <div id="outputWrap" class="output-wrap">
+        <div id="output" class="output-value" dir="ltr" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="meter-row">
+        <div id="strengthBar" class="strength-bar" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="meter-stats">
+          <span id="strengthLabel" class="strength-label">—</span>
+          <span class="entropy-pill" dir="ltr"><b id="entropyValue">0.0</b> <span data-text="bits">bits</span></span>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button id="copyBtn" type="button" class="btn-primary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="13" height="13" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <span data-text="copy">Copy</span>
+        </button>
+        <button id="regenBtn" type="button" class="btn-secondary">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"></path>
+            <path d="M21 3v5h-5"></path>
+          </svg>
+          <span data-text="regenerate">New</span>
+        </button>
+        <button id="sharePresetBtn" type="button" class="btn-icon" aria-label="Share preset link">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3"></circle>
+            <circle cx="6" cy="12" r="3"></circle>
+            <circle cx="18" cy="19" r="3"></circle>
+            <path d="M8.59 13.51l6.83 3.98M15.41 6.51l-6.82 3.98"></path>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <section class="card controls-card" aria-label="Options">
+      <div class="segmented" role="tablist">
+        <button id="tabPassword" type="button" role="tab" aria-selected="true" aria-controls="panelPassword" data-text="modePassword">Password</button>
+        <button id="tabPassphrase" type="button" role="tab" aria-selected="false" aria-controls="panelPassphrase" data-text="modePassphrase">Passphrase</button>
+        <button id="tabCheck" type="button" role="tab" aria-selected="false" aria-controls="panelCheck" data-text="modeCheck">Check</button>
+      </div>
+
+      <div id="panelPassword" class="mode-panel" role="tabpanel" aria-labelledby="tabPassword">
+        <div class="slider-group">
+          <div class="label-row">
+            <label for="pwLen" data-text="length">Length</label>
+            <output id="pwLenOut" for="pwLen" dir="ltr">20</output>
+          </div>
+          <div class="stepper-row" dir="ltr">
+            <button id="lenDec" type="button" class="btn-step" aria-label="Decrease length">−</button>
+            <input id="pwLen" type="range" min="8" max="64" step="1" value="20">
+            <button id="lenInc" type="button" class="btn-step" aria-label="Increase length">+</button>
+          </div>
+        </div>
+
+        <div class="chip-grid" dir="ltr">
+          <label class="chip">
+            <input id="optUpper" type="checkbox" checked>
+            <span>A–Z</span>
+          </label>
+          <label class="chip">
+            <input id="optLower" type="checkbox" checked>
+            <span>a–z</span>
+          </label>
+          <label class="chip">
+            <input id="optDigits" type="checkbox" checked>
+            <span>0–9</span>
+          </label>
+          <label class="chip">
+            <input id="optSymbols" type="checkbox" checked>
+            <span>!@#$</span>
+          </label>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span data-text="excludeAmbiguous">Exclude ambiguous (0 O l 1 I |)</span>
+            <input id="optNoAmbig" type="checkbox">
+          </label>
+          <label class="toggle-row">
+            <span data-text="groupBy4">Group by 4 characters</span>
+            <input id="optGroup4" type="checkbox">
+          </label>
+        </div>
+      </div>
+
+      <div id="panelPassphrase" class="mode-panel" role="tabpanel" aria-labelledby="tabPassphrase" hidden>
+        <div class="slider-group">
+          <div class="label-row">
+            <label for="ppWords" data-text="words">Words</label>
+            <output id="ppWordsOut" for="ppWords" dir="ltr">6</output>
+          </div>
+          <div class="stepper-row" dir="ltr">
+            <button id="wordDec" type="button" class="btn-step" aria-label="Decrease words">−</button>
+            <input id="ppWords" type="range" min="3" max="16" step="1" value="6">
+            <button id="wordInc" type="button" class="btn-step" aria-label="Increase words">+</button>
+          </div>
+        </div>
+
+        <div class="label-row">
+          <span data-text="separator">Separator</span>
+        </div>
+        <div id="sepGroup" class="sep-grid" role="group">
+          <button type="button" class="sep-btn" data-sep="-" aria-pressed="true">-</button>
+          <button type="button" class="sep-btn" data-sep="." aria-pressed="false">.</button>
+          <button type="button" class="sep-btn" data-sep="_" aria-pressed="false">_</button>
+          <button type="button" class="sep-btn" data-sep=" " aria-pressed="false" data-text="sepSpace">Space</button>
+          <button type="button" class="sep-btn" data-sep="" aria-pressed="false" data-text="sepNone">None</button>
+        </div>
+
+        <div class="toggle-list">
+          <label class="toggle-row">
+            <span data-text="capitalizeWords">Capitalize words</span>
+            <input id="optCap" type="checkbox" checked>
+          </label>
+          <label class="toggle-row">
+            <span data-text="includeDigit">Include random digit</span>
+            <input id="optDigit" type="checkbox" checked>
+          </label>
+        </div>
+        <p class="hint" data-text="wordlistNote">2,048-word local list · 11.0 bits per word</p>
+      </div>
+
+      <div id="panelCheck" class="mode-panel" role="tabpanel" aria-labelledby="tabCheck" hidden>
+        <div class="check-field">
+          <label for="checkInput" data-text="checkLabel">Enter a password to evaluate locally</label>
+          <div class="input-row">
+            <input id="checkInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Type or paste…">
+            <button id="checkToggle" type="button" class="btn-icon" aria-label="Show password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </button>
+            <button id="checkClear" type="button" class="btn-icon" aria-label="Clear input">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 6L6 18M6 6l12 12"></path>
+              </svg>
+            </button>
+          </div>
+        </div>
+        <ul id="checkFlags" class="flag-list"></ul>
+        <p class="hint" data-text="checkPrivacy">Evaluated in memory only. Never saved or uploaded.</p>
+      </div>
+    </section>
+
+    <section class="card crack-card" aria-label="Estimated crack time">
+      <div class="card-head">
+        <h2 data-text="crackTitle">Estimated crack time</h2>
+        <span class="hint-inline" data-text="crackSub">Average (50% search space)</span>
+      </div>
+      <dl class="crack-list">
+        <div class="crack-item">
+          <dt>
+            <span data-text="attackOnline">Online login</span>
+            <small dir="ltr">100 / s</small>
+          </dt>
+          <dd id="timeOnline">—</dd>
+        </div>
+        <div class="crack-item">
+          <dt>
+            <span data-text="attackSlow">Slow hash (Argon2)</span>
+            <small dir="ltr">10K / s</small>
+          </dt>
+          <dd id="timeSlow">—</dd>
+        </div>
+        <div class="crack-item">
+          <dt>
+            <span data-text="attackFast">Fast GPU hash</span>
+            <small dir="ltr">100B / s</small>
+          </dt>
+          <dd id="timeFast">—</dd>
+        </div>
+      </dl>
+    </section>
+
+    <details id="historyBox" class="card history-card">
+      <summary>
+        <span data-text="historyTitle">Session history</span>
+        <span id="historyCount" class="count-badge" dir="ltr">0</span>
+      </summary>
+      <div class="history-body">
+        <p class="hint" data-text="historyHint">Kept in memory only for this tab. Cleared on reload or close.</p>
+        <ul id="historyList" class="history-list"></ul>
+        <button id="clearHistory" type="button" class="btn-secondary btn-small" data-text="clear">Clear</button>
+      </div>
+    </details>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+    <p data-text="helpAbout"></p>
+    <p data-text="helpMath"></p>
+    <p data-text="helpPrivacy"></p>
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pass-forge&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+  <div id="toast" popover="manual" role="status" aria-live="polite"></div>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "feedback": "Report issue / suggestion / wish",
+    "clear": "Clear",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "appName": "Pass Forge",
+    "bits": "bits",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyFailed": "Copy failed — select manually",
+    "regenerate": "New",
+    "sharePreset": "Share preset link (no password)",
+    "presetCopied": "Preset link copied — no password included",
+    "modePassword": "Password",
+    "modePassphrase": "Passphrase",
+    "modeCheck": "Check",
+    "length": "Length",
+    "decreaseLen": "Decrease length",
+    "increaseLen": "Increase length",
+    "excludeAmbiguous": "Exclude ambiguous (0 O l 1 I |)",
+    "groupBy4": "Group by 4 characters",
+    "needOneCharset": "Keep at least one character type enabled",
+    "words": "Words",
+    "decreaseWords": "Decrease words",
+    "increaseWords": "Increase words",
+    "separator": "Separator",
+    "sepSpace": "Space",
+    "sepNone": "None",
+    "capitalizeWords": "Capitalize words",
+    "includeDigit": "Include random digit",
+    "wordlistNote": "2,048-word local list · 11.0 bits per word",
+    "checkLabel": "Enter a password to evaluate locally",
+    "checkPlaceholder": "Type or paste…",
+    "checkShow": "Show password",
+    "checkHide": "Hide password",
+    "checkClear": "Clear input",
+    "checkEmpty": "Type a password below to check strength",
+    "checkPrivacy": "Evaluated in memory only. Never saved or uploaded.",
+    "crackTitle": "Estimated crack time",
+    "crackSub": "Average (50% search space)",
+    "attackOnline": "Online login",
+    "attackSlow": "Slow hash (Argon2)",
+    "attackFast": "Fast GPU hash",
+    "historyTitle": "Session history",
+    "historyHint": "Kept in memory only for this tab. Cleared on reload or close.",
+    "historyEmpty": "No generated items yet.",
+    "historyCleared": "Session history cleared",
+    "historyChars": "{n} chars",
+    "historyWords": "{n} words",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Very weak",
+    "strengthWeak": "Weak",
+    "strengthGood": "Good",
+    "strengthStrong": "Strong",
+    "strengthVeryStrong": "Very strong",
+    "timeInstant": "Instant",
+    "timeLessSec": "< 1 second",
+    "timeSeconds": "{n} s",
+    "timeMinutes": "{n} min",
+    "timeHours": "{n} hr",
+    "timeDays": "{n} days",
+    "timeMonths": "{n} mo",
+    "timeYears": "{n} yr",
+    "timeThousandYears": "{n}K yr",
+    "timeMillionYears": "{n}M yr",
+    "timeBillionYears": "{n}B yr",
+    "timeTrillionYears": "{n}T yr",
+    "timeUniverse": "> 1 quadrillion yr",
+    "flagCommon": "Common password pattern",
+    "flagRepeat": "Repeated characters or chunks",
+    "flagSequence": "Sequential letters or digits",
+    "flagKeyboard": "Keyboard pattern",
+    "flagDate": "Year or date pattern",
+    "flagShort": "Shorter than 12 characters",
+    "flagNone": "No obvious weak patterns detected",
+    "helpAbout": "Pass Forge generates random passwords and Diceware passphrases entirely in your browser using the Web Crypto API (rejection sampling, zero modulo bias).",
+    "helpMath": "Password entropy uses exact inclusion-exclusion over the active character pools. Passphrases use an original 2,048-word local list (11.0 bits/word); capitalization and fixed separators count as 0 extra bits for honesty.",
+    "helpPrivacy": "Zero backend, zero accounts, zero uploads. Generated values and check inputs stay strictly in memory and are never written to browser storage or shared links.",
+    "cryptoUnavailable": "Web Crypto API is unavailable in this browser."
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "feedback": "回報問題／建議／敲碗",
+    "clear": "清除",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appName": "強密碼產生器",
+    "bits": "位元",
+    "copy": "複製",
+    "copied": "已複製",
+    "copyFailed": "複製失敗，請手動選取複製",
+    "regenerate": "換一組",
+    "sharePreset": "分享規則連結（不含密碼）",
+    "presetCopied": "已複製規則連結（不含密碼本身）",
+    "modePassword": "隨機密碼",
+    "modePassphrase": "記憶詞組",
+    "modeCheck": "強度檢測",
+    "length": "長度",
+    "decreaseLen": "減少長度",
+    "increaseLen": "增加長度",
+    "excludeAmbiguous": "排除易混淆字元（0 O l 1 I |）",
+    "groupBy4": "每 4 字元以連字號分組",
+    "needOneCharset": "至少需保留一種字元類型",
+    "words": "詞數",
+    "decreaseWords": "減少詞數",
+    "increaseWords": "增加詞數",
+    "separator": "分隔符",
+    "sepSpace": "空格",
+    "sepNone": "無",
+    "capitalizeWords": "首字母大寫",
+    "includeDigit": "隨機加入一個數字",
+    "wordlistNote": "內建 2,048 詞表 · 每詞精確 11.0 位元",
+    "checkLabel": "輸入要在本機評估的密碼",
+    "checkPlaceholder": "輸入或貼上密碼…",
+    "checkShow": "顯示密碼",
+    "checkHide": "隱藏密碼",
+    "checkClear": "清除輸入",
+    "checkEmpty": "請在下方輸入密碼以評估強度",
+    "checkPrivacy": "僅於記憶體即時計算，不會儲存或上傳。",
+    "crackTitle": "預估暴力破解時間",
+    "crackSub": "平均值（搜尋一半空間）",
+    "attackOnline": "線上登入攻擊",
+    "attackSlow": "慢速雜湊（Argon2）",
+    "attackFast": "高速顯卡離線雜湊",
+    "historyTitle": "本次紀錄",
+    "historyHint": "僅暫存於本分頁記憶體，重新整理或關閉即清空。",
+    "historyEmpty": "尚無產生紀錄。",
+    "historyCleared": "已清空本次紀錄",
+    "historyChars": "{n} 字元",
+    "historyWords": "{n} 詞",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "極弱",
+    "strengthWeak": "偏弱",
+    "strengthGood": "良好",
+    "strengthStrong": "強",
+    "strengthVeryStrong": "極強",
+    "timeInstant": "瞬間",
+    "timeLessSec": "不到 1 秒",
+    "timeSeconds": "{n} 秒",
+    "timeMinutes": "{n} 分鐘",
+    "timeHours": "{n} 小時",
+    "timeDays": "{n} 天",
+    "timeMonths": "{n} 個月",
+    "timeYears": "{n} 年",
+    "timeThousandYears": "{n} 千年",
+    "timeMillionYears": "{n} 百萬年",
+    "timeBillionYears": "{n} 十億年",
+    "timeTrillionYears": "{n} 兆年",
+    "timeUniverse": "超過千萬億年",
+    "flagCommon": "包含常見弱密碼",
+    "flagRepeat": "包含重複字元或片段",
+    "flagSequence": "包含連續字母或數字",
+    "flagKeyboard": "包含鍵盤相鄰排列",
+    "flagDate": "包含年份或日期特徵",
+    "flagShort": "少於 12 個字元",
+    "flagNone": "未偵測到明顯弱密碼特徵",
+    "helpAbout": "強密碼產生器完全在瀏覽器端使用 Web Crypto API（拒絕採樣、無模數偏差）產生真隨機密碼與 Diceware 記憶詞組。",
+    "helpMath": "隨機密碼以排容原理精確計算真實熵值；記憶詞組使用原創 2,048 詞表（每詞 11.0 位元），首字母大寫與固定分隔符皆誠實計為 0 額外位元。",
+    "helpPrivacy": "零後端、免登入、零上傳。產生的密碼與檢測輸入僅存於記憶體，絕不寫入瀏覽器儲存空間或分享連結。",
+    "cryptoUnavailable": "此瀏覽器不支援 Web Crypto API。"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "feedback": "反馈问题／建议／许愿",
+    "clear": "清除",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appName": "强密码生成器",
+    "bits": "位",
+    "copy": "复制",
+    "copied": "已复制",
+    "copyFailed": "复制失败，请手动选择",
+    "regenerate": "换一组",
+    "sharePreset": "分享规则链接（不含密码）",
+    "presetCopied": "已复制规则链接（不含密码）",
+    "modePassword": "随机密码",
+    "modePassphrase": "记忆词组",
+    "modeCheck": "强度检测",
+    "length": "长度",
+    "decreaseLen": "减少长度",
+    "increaseLen": "增加长度",
+    "excludeAmbiguous": "排除易混淆字符（0 O l 1 I |）",
+    "groupBy4": "每 4 字符用连字符分组",
+    "needOneCharset": "至少需保留一种字符类型",
+    "words": "词数",
+    "decreaseWords": "减少词数",
+    "increaseWords": "增加词数",
+    "separator": "分隔符",
+    "sepSpace": "空格",
+    "sepNone": "无",
+    "capitalizeWords": "首字母大写",
+    "includeDigit": "随机加入一个数字",
+    "wordlistNote": "内置 2,048 词表 · 每词精确 11.0 位",
+    "checkLabel": "输入要在本地评估的密码",
+    "checkPlaceholder": "输入或粘贴密码…",
+    "checkShow": "显示密码",
+    "checkHide": "隐藏密码",
+    "checkClear": "清除输入",
+    "checkEmpty": "请在下方输入密码以评估强度",
+    "checkPrivacy": "仅在内存中实时计算，不会保存或上传。",
+    "crackTitle": "预估暴力破解时间",
+    "crackSub": "平均值（搜索一半空间）",
+    "attackOnline": "在线登录攻击",
+    "attackSlow": "慢速哈希（Argon2）",
+    "attackFast": "高速显卡离线哈希",
+    "historyTitle": "本次记录",
+    "historyHint": "仅暂存于本标签页内存，刷新或关闭即清空。",
+    "historyEmpty": "暂无生成记录。",
+    "historyCleared": "已清空本次记录",
+    "historyChars": "{n} 字符",
+    "historyWords": "{n} 词",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "极弱",
+    "strengthWeak": "偏弱",
+    "strengthGood": "良好",
+    "strengthStrong": "强",
+    "strengthVeryStrong": "极强",
+    "timeInstant": "瞬间",
+    "timeLessSec": "不到 1 秒",
+    "timeSeconds": "{n} 秒",
+    "timeMinutes": "{n} 分钟",
+    "timeHours": "{n} 小时",
+    "timeDays": "{n} 天",
+    "timeMonths": "{n} 个月",
+    "timeYears": "{n} 年",
+    "timeThousandYears": "{n} 千年",
+    "timeMillionYears": "{n} 百万年",
+    "timeBillionYears": "{n} 十亿年",
+    "timeTrillionYears": "{n} 万亿年",
+    "timeUniverse": "超过千万亿年",
+    "flagCommon": "包含常见弱密码",
+    "flagRepeat": "包含重复字符或片段",
+    "flagSequence": "包含连续字母或数字",
+    "flagKeyboard": "包含键盘相邻排列",
+    "flagDate": "包含年份或日期特征",
+    "flagShort": "少于 12 个字符",
+    "flagNone": "未检测到明显弱特征",
+    "helpAbout": "使用浏览器 Web Crypto API（拒绝采样、无模数偏差）本地生成真随机密码与记忆词组。",
+    "helpMath": "随机密码使用容斥原理精确计算熵值；词组采用原创 2,048 词表（11.0 位/词），大小写与固定分隔符计为 0 额外位。",
+    "helpPrivacy": "零后端、免登录、零上传。密码与检测内容仅留内存，绝不写入浏览器存储空间或分享链接。",
+    "cryptoUnavailable": "此浏览器不支持 Web Crypto API。"
+  },
+  "ja": {
+    "name": "日本語",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。現在の版には影響しません。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選んで画面の指示に従います。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。更新後に再度ダウンロードしてください。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版を使うには再度ダウンロードしてください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "feedback": "不具合報告・ご提案・リクエスト",
+    "clear": "クリア",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appName": "パスワード生成",
+    "bits": "ビット",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "copyFailed": "コピー失敗。手動で選択してください",
+    "regenerate": "再生成",
+    "sharePreset": "設定リンクを共有（パスワードなし）",
+    "presetCopied": "設定リンクをコピーしました（パスワードは含まれません）",
+    "modePassword": "パスワード",
+    "modePassphrase": "パスフレーズ",
+    "modeCheck": "強度診断",
+    "length": "長さ",
+    "decreaseLen": "長さを減らす",
+    "increaseLen": "長さを増やす",
+    "excludeAmbiguous": "紛らわしい文字を除外 (0 O l 1 I |)",
+    "groupBy4": "4文字ごとに区切る",
+    "needOneCharset": "少なくとも1種類の文字を残してください",
+    "words": "単語数",
+    "decreaseWords": "単語数を減らす",
+    "increaseWords": "単語数を増やす",
+    "separator": "区切り",
+    "sepSpace": "空白",
+    "sepNone": "なし",
+    "capitalizeWords": "先頭を大文字にする",
+    "includeDigit": "数字を1つ含める",
+    "wordlistNote": "内蔵 2,048 語リスト · 1語あたり 11.0 ビット",
+    "checkLabel": "ローカルで診断するパスワード",
+    "checkPlaceholder": "入力または貼り付け…",
+    "checkShow": "表示",
+    "checkHide": "非表示",
+    "checkClear": "消去",
+    "checkEmpty": "下にパスワードを入力してください",
+    "checkPrivacy": "メモリ上でのみ判定します。保存・送信はされません。",
+    "crackTitle": "推定解読時間",
+    "crackSub": "平均（探索空間の50%）",
+    "attackOnline": "オンライン試行",
+    "attackSlow": "低速ハッシュ (Argon2)",
+    "attackFast": "高速 GPU ハッシュ",
+    "historyTitle": "今回の履歴",
+    "historyHint": "このタブのメモリのみに保持。再読み込みで消去されます。",
+    "historyEmpty": "まだ生成されていません。",
+    "historyCleared": "履歴を消去しました",
+    "historyChars": "{n} 文字",
+    "historyWords": "{n} 語",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "非常に弱い",
+    "strengthWeak": "弱い",
+    "strengthGood": "良好",
+    "strengthStrong": "強い",
+    "strengthVeryStrong": "非常に強い",
+    "timeInstant": "一瞬",
+    "timeLessSec": "1 秒未満",
+    "timeSeconds": "{n} 秒",
+    "timeMinutes": "{n} 分",
+    "timeHours": "{n} 時間",
+    "timeDays": "{n} 日",
+    "timeMonths": "{n} か月",
+    "timeYears": "{n} 年",
+    "timeThousandYears": "{n} 千年",
+    "timeMillionYears": "{n} 百万年",
+    "timeBillionYears": "{n} 十億年",
+    "timeTrillionYears": "{n} 兆年",
+    "timeUniverse": "1000兆年以上",
+    "flagCommon": "よくあるパスワード",
+    "flagRepeat": "同じ文字や繰り返し",
+    "flagSequence": "連続した英数字",
+    "flagKeyboard": "キーボード配列",
+    "flagDate": "年号・日付パターン",
+    "flagShort": "12文字未満",
+    "flagNone": "明らかな弱点は見つかりませんでした",
+    "helpAbout": "Web Crypto API（棄却サンプリング）を用い、ブラウザ内だけで安全なパスワードとパスフレーズを生成します。",
+    "helpMath": "包除原理で正確なエントロピーを算出。パスフレーズは独自の2,048語リスト（11.0ビット/語）を使用し、大文字化と固定区切りは0ビットとして誠実に計算します。",
+    "helpPrivacy": "サーバー不要・登録不要・送信ゼロ。生成結果と入力値はメモリ内のみに留まり、ブラウザ保存領域や共有リンクに含めません。",
+    "cryptoUnavailable": "Web Crypto API が利用できません。"
+  },
+  "ko": {
+    "name": "한국어",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 자동으로 업데이트되지 않습니다. 설정은 별도로 저장되며 현재 버전에는 영향을 주지 않습니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택한 다음 화면 안내를 따르세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다. 다음 실행부터 적용됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다. 업데이트 후 다시 다운로드하세요.",
+    "fixedVersion": "HTML 파일은 인터넷에 연결해도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청",
+    "clear": "초기화",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appName": "비밀번호 생성기",
+    "bits": "비트",
+    "copy": "복사",
+    "copied": "복사됨",
+    "copyFailed": "복사 실패 — 직접 선택하세요",
+    "regenerate": "새로 생성",
+    "sharePreset": "설정 링크 공유(비밀번호 제외)",
+    "presetCopied": "설정 링크 복사됨(비밀번호 미포함)",
+    "modePassword": "비밀번호",
+    "modePassphrase": "암호문구",
+    "modeCheck": "강도 확인",
+    "length": "길이",
+    "decreaseLen": "길이 줄이기",
+    "increaseLen": "길이 늘리기",
+    "excludeAmbiguous": "헷갈리는 문자 제외 (0 O l 1 I |)",
+    "groupBy4": "4자씩 묶기",
+    "needOneCharset": "최소 한 가지 문자 유형은 선택해야 합니다",
+    "words": "단어 수",
+    "decreaseWords": "단어 수 줄이기",
+    "increaseWords": "단어 수 늘리기",
+    "separator": "구분자",
+    "sepSpace": "공백",
+    "sepNone": "없음",
+    "capitalizeWords": "첫 글자 대문자",
+    "includeDigit": "무작위 숫자 포함",
+    "wordlistNote": "내장 2,048 단어 · 단어당 11.0비트",
+    "checkLabel": "로컬에서 평가할 비밀번호",
+    "checkPlaceholder": "입력 또는 붙여넣기…",
+    "checkShow": "보기",
+    "checkHide": "숨기기",
+    "checkClear": "지우기",
+    "checkEmpty": "아래에 비밀번호를 입력하세요",
+    "checkPrivacy": "메모리에서만 계산되며 저장되거나 전송되지 않습니다.",
+    "crackTitle": "예상 해독 시간",
+    "crackSub": "평균(탐색 공간 50%)",
+    "attackOnline": "온라인 로그인",
+    "attackSlow": "느린 해시 (Argon2)",
+    "attackFast": "고속 GPU 해시",
+    "historyTitle": "세션 기록",
+    "historyHint": "이 탭의 메모리에만 보관되며 새로고침 시 삭제됩니다.",
+    "historyEmpty": "아직 생성된 항목이 없습니다.",
+    "historyCleared": "기록을 지웠습니다",
+    "historyChars": "{n}자",
+    "historyWords": "{n}단어",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "매우 약함",
+    "strengthWeak": "약함",
+    "strengthGood": "양호",
+    "strengthStrong": "강함",
+    "strengthVeryStrong": "매우 강함",
+    "timeInstant": "즉시",
+    "timeLessSec": "1초 미만",
+    "timeSeconds": "{n}초",
+    "timeMinutes": "{n}분",
+    "timeHours": "{n}시간",
+    "timeDays": "{n}일",
+    "timeMonths": "{n}개월",
+    "timeYears": "{n}년",
+    "timeThousandYears": "{n}천 년",
+    "timeMillionYears": "{n}백만 년",
+    "timeBillionYears": "{n}십억 년",
+    "timeTrillionYears": "{n}조 년",
+    "timeUniverse": "1000조 년 이상",
+    "flagCommon": "흔한 비밀번호 패턴",
+    "flagRepeat": "반복 문자 또는 구간",
+    "flagSequence": "연속 문자/숫자",
+    "flagKeyboard": "키보드 배열 패턴",
+    "flagDate": "연도/날짜 패턴",
+    "flagShort": "12자 미만",
+    "flagNone": "뚜렷한 취약 패턴 없음",
+    "helpAbout": "Web Crypto API(기각 샘플링)로 브라우저에서 직접 안전한 비밀번호와 암호문구를 생성합니다.",
+    "helpMath": "포함-배제 원리로 정확한 엔트로피를 계산합니다. 고유 2,048 단어 목록(11.0비트/단어)을 쓰며 대문자화와 고정 구분자는 0비트로 계산합니다.",
+    "helpPrivacy": "서버·계정·업로드 없음. 생성된 값과 입력은 메모리에만 남고 브라우저 저장소나 공유 링크에 저장되지 않습니다.",
+    "cryptoUnavailable": "이 브라우저는 Web Crypto API를 지원하지 않습니다."
+  },
+  "es": {
+    "name": "Español",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña con ajustes independientes o descarga el archivo HTML. La versión actual no cambia.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮, elige Instalar o Añadir a la pantalla de inicio y sigue las instrucciones.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». El cambio se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. La descarga no actualiza la aplicación instalada. Vuelve a descargar el archivo tras actualizar.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente, ni siquiera con conexión. Vuelve a descargarlo para obtener una versión nueva.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "feedback": "Reportar problema / sugerencia / idea",
+    "clear": "Borrar",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appName": "Pass Forge",
+    "bits": "bits",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "Error al copiar: selecciona manualmente",
+    "regenerate": "Nueva",
+    "sharePreset": "Compartir ajuste (sin clave)",
+    "presetCopied": "Enlace copiado (sin contraseña)",
+    "modePassword": "Contraseña",
+    "modePassphrase": "Frase",
+    "modeCheck": "Probar",
+    "length": "Longitud",
+    "decreaseLen": "Reducir longitud",
+    "increaseLen": "Aumentar longitud",
+    "excludeAmbiguous": "Evitar ambiguos (0 O l 1 I |)",
+    "groupBy4": "Agrupar cada 4",
+    "needOneCharset": "Mantén al menos un tipo de carácter",
+    "words": "Palabras",
+    "decreaseWords": "Menos palabras",
+    "increaseWords": "Más palabras",
+    "separator": "Separador",
+    "sepSpace": "Espacio",
+    "sepNone": "Ninguno",
+    "capitalizeWords": "Mayúscula inicial",
+    "includeDigit": "Incluir dígito",
+    "wordlistNote": "Lista local de 2.048 palabras · 11,0 bits/palabra",
+    "checkLabel": "Evalúa una contraseña en local",
+    "checkPlaceholder": "Escribe o pega…",
+    "checkShow": "Mostrar",
+    "checkHide": "Ocultar",
+    "checkClear": "Borrar",
+    "checkEmpty": "Escribe una contraseña abajo",
+    "checkPrivacy": "Solo en memoria. Nunca se guarda ni se envía.",
+    "crackTitle": "Tiempo estimado de ruptura",
+    "crackSub": "Promedio (50% del espacio)",
+    "attackOnline": "Acceso en línea",
+    "attackSlow": "Hash lento (Argon2)",
+    "attackFast": "Hash rápido GPU",
+    "historyTitle": "Historial de sesión",
+    "historyHint": "Solo en memoria de esta pestaña. Se borra al cerrar.",
+    "historyEmpty": "Aún no hay claves generadas.",
+    "historyCleared": "Historial borrado",
+    "historyChars": "{n} caract.",
+    "historyWords": "{n} palabras",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Muy débil",
+    "strengthWeak": "Débil",
+    "strengthGood": "Buena",
+    "strengthStrong": "Fuerte",
+    "strengthVeryStrong": "Muy fuerte",
+    "timeInstant": "Al instante",
+    "timeLessSec": "< 1 s",
+    "timeSeconds": "{n} s",
+    "timeMinutes": "{n} min",
+    "timeHours": "{n} h",
+    "timeDays": "{n} días",
+    "timeMonths": "{n} meses",
+    "timeYears": "{n} años",
+    "timeThousandYears": "{n} mil años",
+    "timeMillionYears": "{n} M años",
+    "timeBillionYears": "{n} mil M años",
+    "timeTrillionYears": "{n} B años",
+    "timeUniverse": "> 1000 B años",
+    "flagCommon": "Patrón muy común",
+    "flagRepeat": "Caracteres repetidos",
+    "flagSequence": "Secuencia consecutiva",
+    "flagKeyboard": "Patrón de teclado",
+    "flagDate": "Año o fecha",
+    "flagShort": "Menos de 12 caracteres",
+    "flagNone": "Sin patrones débiles obvios",
+    "helpAbout": "Genera contraseñas y frases Diceware en tu navegador con Web Crypto API sin sesgo.",
+    "helpMath": "Calcula entropía exacta por inclusión-exclusión. Lista original de 2.048 palabras (11,0 bits/palabra); mayúsculas y separadores fijos suman 0 bits.",
+    "helpPrivacy": "Sin servidor, sin cuenta, sin envíos. Todo queda solo en memoria.",
+    "cryptoUnavailable": "Web Crypto API no está disponible."
+  },
+  "pt": {
+    "name": "Português",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba com configurações separadas ou baixe o arquivo HTML. A versão atual não muda.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮, escolha Instalar ou Adicionar à tela inicial e siga as instruções.",
+    "download": "Baixar HTML para uso offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o aplicativo instalado, toque em “Verificar e instalar atualizações”. A nova versão será usada na próxima abertura.",
+    "downloadHelp": "Salva a versão atual como HTML offline. O download não atualiza o aplicativo instalado. Baixe o arquivo novamente após atualizar.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho, mesmo com internet. Baixe-o novamente para obter uma versão mais recente.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "feedback": "Relatar problema / sugestão / ideia",
+    "clear": "Limpar",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Você já tem a versão mais recente.",
+    "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appName": "Pass Forge",
+    "bits": "bits",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyFailed": "Falha ao copiar — selecione manualmente",
+    "regenerate": "Nova",
+    "sharePreset": "Compartilhar regra (sem senha)",
+    "presetCopied": "Link copiado (sem senha)",
+    "modePassword": "Senha",
+    "modePassphrase": "Frase",
+    "modeCheck": "Avaliar",
+    "length": "Tamanho",
+    "decreaseLen": "Diminuir tamanho",
+    "increaseLen": "Aumentar tamanho",
+    "excludeAmbiguous": "Excluir ambíguos (0 O l 1 I |)",
+    "groupBy4": "Agrupar a cada 4",
+    "needOneCharset": "Mantenha ao menos um tipo de caractere",
+    "words": "Palavras",
+    "decreaseWords": "Menos palavras",
+    "increaseWords": "Mais palavras",
+    "separator": "Separador",
+    "sepSpace": "Espaço",
+    "sepNone": "Nenhum",
+    "capitalizeWords": "Maiúscula inicial",
+    "includeDigit": "Incluir dígito",
+    "wordlistNote": "Lista local de 2.048 palavras · 11,0 bits/palavra",
+    "checkLabel": "Avalie uma senha localmente",
+    "checkPlaceholder": "Digite ou cole…",
+    "checkShow": "Mostrar",
+    "checkHide": "Ocultar",
+    "checkClear": "Limpar",
+    "checkEmpty": "Digite uma senha abaixo",
+    "checkPrivacy": "Avaliado apenas na memória. Nunca salvo ou enviado.",
+    "crackTitle": "Tempo estimado de quebra",
+    "crackSub": "Média (50% do espaço)",
+    "attackOnline": "Login online",
+    "attackSlow": "Hash lento (Argon2)",
+    "attackFast": "Hash rápido GPU",
+    "historyTitle": "Histórico da sessão",
+    "historyHint": "Apenas na memória desta aba. Limpo ao fechar.",
+    "historyEmpty": "Nenhum item gerado ainda.",
+    "historyCleared": "Histórico limpo",
+    "historyChars": "{n} caract.",
+    "historyWords": "{n} palavras",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Muito fraca",
+    "strengthWeak": "Fraca",
+    "strengthGood": "Boa",
+    "strengthStrong": "Forte",
+    "strengthVeryStrong": "Muito forte",
+    "timeInstant": "Instantâneo",
+    "timeLessSec": "< 1 s",
+    "timeSeconds": "{n} s",
+    "timeMinutes": "{n} min",
+    "timeHours": "{n} h",
+    "timeDays": "{n} dias",
+    "timeMonths": "{n} meses",
+    "timeYears": "{n} anos",
+    "timeThousandYears": "{n} mil anos",
+    "timeMillionYears": "{n} M anos",
+    "timeBillionYears": "{n} bi anos",
+    "timeTrillionYears": "{n} tri anos",
+    "timeUniverse": "> 1 quatrilhão anos",
+    "flagCommon": "Padrão comum",
+    "flagRepeat": "Repetições",
+    "flagSequence": "Sequência consecutiva",
+    "flagKeyboard": "Padrão de teclado",
+    "flagDate": "Ano ou data",
+    "flagShort": "Menos de 12 caracteres",
+    "flagNone": "Sem padrões fracos óbvios",
+    "helpAbout": "Gera senhas e frases Diceware com Web Crypto API direto no navegador.",
+    "helpMath": "Entropia exata por inclusão-exclusão e lista original de 2.048 palavras (11,0 bits/palavra).",
+    "helpPrivacy": "Zero servidor, zero conta, zero upload. Tudo fica só na memória.",
+    "cryptoUnavailable": "Web Crypto API indisponível."
+  },
+  "fr": {
+    "name": "Français",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet avec ses propres réglages ou téléchargez le fichier HTML. La version actuelle reste inchangée.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮, choisissez Installer ou Ajouter à l’écran d’accueil, puis suivez les instructions.",
+    "download": "Télécharger le fichier HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ». La mise à jour prendra effet à la prochaine ouverture.",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’application installée. Téléchargez à nouveau le fichier après la mise à jour.",
+    "fixedVersion": "Le fichier HTML ne se met jamais à jour automatiquement, même en ligne. Téléchargez-le à nouveau pour obtenir une version plus récente.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "feedback": "Signaler un bug / suggestion / idée",
+    "clear": "Effacer",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appName": "Pass Forge",
+    "bits": "bits",
+    "copy": "Copier",
+    "copied": "Copié",
+    "copyFailed": "Échec — sélectionnez manuellement",
+    "regenerate": "Nouveau",
+    "sharePreset": "Partager le réglage (sans mot de passe)",
+    "presetCopied": "Lien copié (aucun mot de passe)",
+    "modePassword": "Mot de passe",
+    "modePassphrase": "Phrase",
+    "modeCheck": "Tester",
+    "length": "Longueur",
+    "decreaseLen": "Réduire la longueur",
+    "increaseLen": "Augmenter la longueur",
+    "excludeAmbiguous": "Exclure ambigus (0 O l 1 I |)",
+    "groupBy4": "Grouper par 4",
+    "needOneCharset": "Gardez au moins un type de caractère",
+    "words": "Mots",
+    "decreaseWords": "Moins de mots",
+    "increaseWords": "Plus de mots",
+    "separator": "Séparateur",
+    "sepSpace": "Espace",
+    "sepNone": "Aucun",
+    "capitalizeWords": "Majuscule initiale",
+    "includeDigit": "Inclure un chiffre",
+    "wordlistNote": "Liste locale de 2 048 mots · 11,0 bits/mot",
+    "checkLabel": "Évaluer un mot de passe localement",
+    "checkPlaceholder": "Saisir ou coller…",
+    "checkShow": "Afficher",
+    "checkHide": "Masquer",
+    "checkClear": "Effacer",
+    "checkEmpty": "Saisissez un mot de passe ci-dessous",
+    "checkPrivacy": "En mémoire uniquement. Jamais enregistré ni envoyé.",
+    "crackTitle": "Temps de cassage estimé",
+    "crackSub": "Moyenne (50 % de l’espace)",
+    "attackOnline": "Connexion en ligne",
+    "attackSlow": "Hachage lent (Argon2)",
+    "attackFast": "Hachage GPU rapide",
+    "historyTitle": "Historique de session",
+    "historyHint": "En mémoire uniquement. Effacé à la fermeture.",
+    "historyEmpty": "Aucun élément généré.",
+    "historyCleared": "Historique effacé",
+    "historyChars": "{n} car.",
+    "historyWords": "{n} mots",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Très faible",
+    "strengthWeak": "Faible",
+    "strengthGood": "Correct",
+    "strengthStrong": "Fort",
+    "strengthVeryStrong": "Très fort",
+    "timeInstant": "Instantané",
+    "timeLessSec": "< 1 s",
+    "timeSeconds": "{n} s",
+    "timeMinutes": "{n} min",
+    "timeHours": "{n} h",
+    "timeDays": "{n} j",
+    "timeMonths": "{n} mois",
+    "timeYears": "{n} ans",
+    "timeThousandYears": "{n} k ans",
+    "timeMillionYears": "{n} M ans",
+    "timeBillionYears": "{n} Md ans",
+    "timeTrillionYears": "{n} T ans",
+    "timeUniverse": "> 1 billiard ans",
+    "flagCommon": "Mot de passe courant",
+    "flagRepeat": "Répétitions",
+    "flagSequence": "Séquence consécutive",
+    "flagKeyboard": "Motif clavier",
+    "flagDate": "Année ou date",
+    "flagShort": "Moins de 12 caractères",
+    "flagNone": "Aucun défaut évident",
+    "helpAbout": "Génère des mots de passe et phrases via Web Crypto API sans biais.",
+    "helpMath": "Entropie exacte par inclusion-exclusion. Liste originale de 2 048 mots (11,0 bits/mot).",
+    "helpPrivacy": "Zéro serveur, zéro compte, zéro envoi. Tout reste en mémoire.",
+    "cryptoUnavailable": "Web Crypto API indisponible."
+  },
+  "de": {
+    "name": "Deutsch",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version mit eigenen Einstellungen in einem neuen Tab oder lade die HTML-Datei herunter. Die aktuelle Version bleibt unverändert.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Internetverbindung und öffne den Versionsverlauf erneut.",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "Öffne in Chrome das Menü ⋮, wähle „Installieren“ oder „Zum Startbildschirm hinzufügen“ und folge den Anweisungen.",
+    "download": "HTML für die Offline-Nutzung laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren der installierten App „Updates suchen und installieren“ wählen. Die neue Version wird beim nächsten Öffnen aktiv.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert. Nach einem Update die Datei erneut herunterladen.",
+    "fixedVersion": "Die HTML-Datei wird auch mit Internetverbindung nicht automatisch aktualisiert. Lade sie für eine neuere Version erneut herunter.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "feedback": "Problem melden / Vorschlag / Wunsch",
+    "clear": "Löschen",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Das Update wird beim nächsten Öffnen wirksam.",
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appName": "Pass Forge",
+    "bits": "Bit",
+    "copy": "Kopieren",
+    "copied": "Kopiert",
+    "copyFailed": "Kopieren fehlgeschlagen",
+    "regenerate": "Neu",
+    "sharePreset": "Vorlage teilen (ohne Passwort)",
+    "presetCopied": "Vorlagenlink kopiert (ohne Passwort)",
+    "modePassword": "Passwort",
+    "modePassphrase": "Passphrase",
+    "modeCheck": "Prüfen",
+    "length": "Länge",
+    "decreaseLen": "Länge verringern",
+    "increaseLen": "Länge erhöhen",
+    "excludeAmbiguous": "Ähnliche ausschließen (0 O l 1 I |)",
+    "groupBy4": "In 4er-Gruppen teilen",
+    "needOneCharset": "Mindestens eine Zeichenart aktiv lassen",
+    "words": "Wörter",
+    "decreaseWords": "Weniger Wörter",
+    "increaseWords": "Mehr Wörter",
+    "separator": "Trenner",
+    "sepSpace": "Leer",
+    "sepNone": "Keiner",
+    "capitalizeWords": "Großschreibung",
+    "includeDigit": "Ziffer anhängen",
+    "wordlistNote": "Lokale 2.048-Wort-Liste · 11,0 Bit/Wort",
+    "checkLabel": "Passwort lokal bewerten",
+    "checkPlaceholder": "Eingeben oder einfügen…",
+    "checkShow": "Anzeigen",
+    "checkHide": "Verbergen",
+    "checkClear": "Leeren",
+    "checkEmpty": "Unten ein Passwort eingeben",
+    "checkPrivacy": "Nur im Arbeitsspeicher. Nichts wird gespeichert oder gesendet.",
+    "crackTitle": "Geschätzte Knackzeit",
+    "crackSub": "Durchschnitt (50 % Suchraum)",
+    "attackOnline": "Online-Login",
+    "attackSlow": "Langsamer Hash (Argon2)",
+    "attackFast": "Schneller GPU-Hash",
+    "historyTitle": "Sitzungsverlauf",
+    "historyHint": "Nur im Tab-Speicher. Beim Schließen gelöscht.",
+    "historyEmpty": "Noch keine Einträge.",
+    "historyCleared": "Verlauf geleert",
+    "historyChars": "{n} Zeichen",
+    "historyWords": "{n} Wörter",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Sehr schwach",
+    "strengthWeak": "Schwach",
+    "strengthGood": "Gut",
+    "strengthStrong": "Stark",
+    "strengthVeryStrong": "Sehr stark",
+    "timeInstant": "Sofort",
+    "timeLessSec": "< 1 Sek.",
+    "timeSeconds": "{n} Sek.",
+    "timeMinutes": "{n} Min.",
+    "timeHours": "{n} Std.",
+    "timeDays": "{n} Tage",
+    "timeMonths": "{n} Mon.",
+    "timeYears": "{n} J.",
+    "timeThousandYears": "{n} Tsd. J.",
+    "timeMillionYears": "{n} Mio. J.",
+    "timeBillionYears": "{n} Mrd. J.",
+    "timeTrillionYears": "{n} Bio. J.",
+    "timeUniverse": "> 1 Brd. J.",
+    "flagCommon": "Häufiges Passwort",
+    "flagRepeat": "Wiederholungen",
+    "flagSequence": "Zeichenfolge",
+    "flagKeyboard": "Tastaturmuster",
+    "flagDate": "Jahr oder Datum",
+    "flagShort": "Kürzer als 12 Zeichen",
+    "flagNone": "Keine offensichtlichen Schwächen",
+    "helpAbout": "Erzeugt Passwörter und Passphrasen lokal über die Web Crypto API ohne Modulo-Bias.",
+    "helpMath": "Exakte Entropie via Inklusion-Exklusion. Eigene 2.048-Wort-Liste (11,0 Bit/Wort).",
+    "helpPrivacy": "Kein Server, kein Konto, kein Upload. Alles bleibt nur im Speicher.",
+    "cryptoUnavailable": "Web Crypto API nicht verfügbar."
+  },
+  "it": {
+    "name": "Italiano",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda con impostazioni separate o scarica il file HTML. La versione attuale non cambia.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome, apri il menu ⋮, scegli Installa o Aggiungi a schermata Home e segui le istruzioni.",
+    "download": "Scarica HTML per l’uso offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, seleziona «Cerca e installa aggiornamenti». La nuova versione sarà attiva alla prossima apertura.",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata. Scarica di nuovo il file dopo l’aggiornamento.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo, nemmeno online. Scaricalo di nuovo per ottenere una versione più recente.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "feedback": "Segnala problema / suggerimento / idea",
+    "clear": "Azzera",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Hai già la versione più recente.",
+    "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appName": "Pass Forge",
+    "bits": "bit",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "copyFailed": "Copia non riuscita",
+    "regenerate": "Nuova",
+    "sharePreset": "Condividi regole (senza password)",
+    "presetCopied": "Link copiato (senza password)",
+    "modePassword": "Password",
+    "modePassphrase": "Frase",
+    "modeCheck": "Verifica",
+    "length": "Lunghezza",
+    "decreaseLen": "Riduci lunghezza",
+    "increaseLen": "Aumenta lunghezza",
+    "excludeAmbiguous": "Escludi ambigui (0 O l 1 I |)",
+    "groupBy4": "Raggruppa per 4",
+    "needOneCharset": "Mantieni almeno un tipo di carattere",
+    "words": "Parole",
+    "decreaseWords": "Meno parole",
+    "increaseWords": "Più parole",
+    "separator": "Separatore",
+    "sepSpace": "Spazio",
+    "sepNone": "Nessuno",
+    "capitalizeWords": "Iniziale maiuscola",
+    "includeDigit": "Includi cifra",
+    "wordlistNote": "Lista locale di 2.048 parole · 11,0 bit/parola",
+    "checkLabel": "Valuta una password localmente",
+    "checkPlaceholder": "Scrivi o incolla…",
+    "checkShow": "Mostra",
+    "checkHide": "Nascondi",
+    "checkClear": "Cancella",
+    "checkEmpty": "Inserisci una password qui sotto",
+    "checkPrivacy": "Solo in memoria. Mai salvata o inviata.",
+    "crackTitle": "Tempo di violazione stimato",
+    "crackSub": "Media (50% dello spazio)",
+    "attackOnline": "Login online",
+    "attackSlow": "Hash lento (Argon2)",
+    "attackFast": "Hash rapido GPU",
+    "historyTitle": "Cronologia sessione",
+    "historyHint": "Solo nella memoria di questa scheda.",
+    "historyEmpty": "Nessuna password generata.",
+    "historyCleared": "Cronologia svuotata",
+    "historyChars": "{n} car.",
+    "historyWords": "{n} parole",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Molto debole",
+    "strengthWeak": "Debole",
+    "strengthGood": "Buona",
+    "strengthStrong": "Forte",
+    "strengthVeryStrong": "Molto forte",
+    "timeInstant": "Istantaneo",
+    "timeLessSec": "< 1 s",
+    "timeSeconds": "{n} s",
+    "timeMinutes": "{n} min",
+    "timeHours": "{n} h",
+    "timeDays": "{n} gg",
+    "timeMonths": "{n} mesi",
+    "timeYears": "{n} anni",
+    "timeThousandYears": "{n} mila anni",
+    "timeMillionYears": "{n} M anni",
+    "timeBillionYears": "{n} mld anni",
+    "timeTrillionYears": "{n} T anni",
+    "timeUniverse": "> 1 biliardo anni",
+    "flagCommon": "Schema comune",
+    "flagRepeat": "Ripetizioni",
+    "flagSequence": "Sequenza consecutiva",
+    "flagKeyboard": "Schema tastiera",
+    "flagDate": "Anno o data",
+    "flagShort": "Meno di 12 caratteri",
+    "flagNone": "Nessuna debolezza evidente",
+    "helpAbout": "Genera password e frasi Diceware con Web Crypto API nel browser.",
+    "helpMath": "Entropia esatta tramite inclusione-esclusione. Lista originale da 2.048 parole (11,0 bit/parola).",
+    "helpPrivacy": "Zero server, zero account, zero upload. Tutto resta solo in memoria.",
+    "cryptoUnavailable": "Web Crypto API non disponibile."
+  },
+  "ru": {
+    "name": "Русский",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте версию без автообновлений в новой вкладке с отдельными настройками или скачайте HTML-файл. Текущая версия не изменится.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и снова откройте историю версий.",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте меню ⋮, выберите «Установить» или «Добавить на главный экран» и следуйте инструкциям.",
+    "download": "Скачать HTML для работы офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Чтобы обновить установленное приложение, нажмите «Проверить и установить обновления». Новая версия откроется при следующем запуске.",
+    "downloadHelp": "Сохраните текущую версию в автономный HTML-файл. Скачивание не обновляет установленное приложение. После обновления скачайте файл снова.",
+    "fixedVersion": "HTML-файл не обновляется автоматически даже при подключении к интернету. Чтобы получить новую версию, скачайте файл ещё раз.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "feedback": "Сообщить о проблеме / идея / пожелание",
+    "clear": "Сброс",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Новая версия будет доступна при следующем запуске.",
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appName": "Pass Forge",
+    "bits": "бит",
+    "copy": "Копировать",
+    "copied": "Скопировано",
+    "copyFailed": "Ошибка — выделите вручную",
+    "regenerate": "Новый",
+    "sharePreset": "Поделиться правилами (без пароля)",
+    "presetCopied": "Ссылка скопирована (без пароля)",
+    "modePassword": "Пароль",
+    "modePassphrase": "Фраза",
+    "modeCheck": "Проверка",
+    "length": "Длина",
+    "decreaseLen": "Уменьшить длину",
+    "increaseLen": "Увеличить длину",
+    "excludeAmbiguous": "Без похожих (0 O l 1 I |)",
+    "groupBy4": "Группы по 4",
+    "needOneCharset": "Оставьте хотя бы один тип символов",
+    "words": "Слова",
+    "decreaseWords": "Меньше слов",
+    "increaseWords": "Больше слов",
+    "separator": "Разделитель",
+    "sepSpace": "Пробел",
+    "sepNone": "Нет",
+    "capitalizeWords": "С заглавной",
+    "includeDigit": "Добавить цифру",
+    "wordlistNote": "Словарь 2 048 слов · 11,0 бит/слово",
+    "checkLabel": "Локальная проверка пароля",
+    "checkPlaceholder": "Введите или вставьте…",
+    "checkShow": "Показать",
+    "checkHide": "Скрыть",
+    "checkClear": "Очистить",
+    "checkEmpty": "Введите пароль ниже",
+    "checkPrivacy": "Только в памяти. Не сохраняется и не отправляется.",
+    "crackTitle": "Оценка времени взлома",
+    "crackSub": "В среднем (50% пространства)",
+    "attackOnline": "Онлайн-подбор",
+    "attackSlow": "Медленный хэш (Argon2)",
+    "attackFast": "Быстрый GPU-хэш",
+    "historyTitle": "История сессии",
+    "historyHint": "Только в памяти вкладки. Очищается при закрытии.",
+    "historyEmpty": "Пока пусто.",
+    "historyCleared": "История очищена",
+    "historyChars": "{n} симв.",
+    "historyWords": "{n} слов",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Очень слабый",
+    "strengthWeak": "Слабый",
+    "strengthGood": "Хороший",
+    "strengthStrong": "Надёжный",
+    "strengthVeryStrong": "Очень надёжный",
+    "timeInstant": "Мгновенно",
+    "timeLessSec": "< 1 сек",
+    "timeSeconds": "{n} сек",
+    "timeMinutes": "{n} мин",
+    "timeHours": "{n} ч",
+    "timeDays": "{n} дн",
+    "timeMonths": "{n} мес",
+    "timeYears": "{n} л",
+    "timeThousandYears": "{n} тыс. л",
+    "timeMillionYears": "{n} млн л",
+    "timeBillionYears": "{n} млрд л",
+    "timeTrillionYears": "{n} трлн л",
+    "timeUniverse": "> 1 квдрлн л",
+    "flagCommon": "Частый пароль",
+    "flagRepeat": "Повторы символов",
+    "flagSequence": "Последовательность",
+    "flagKeyboard": "Шаблон клавиатуры",
+    "flagDate": "Год или дата",
+    "flagShort": "Короче 12 символов",
+    "flagNone": "Явных слабостей не найдено",
+    "helpAbout": "Генерация паролей и фраз через Web Crypto API без смещения.",
+    "helpMath": "Точная энтропия по формуле включений-исключений. Словарь 2 048 слов (11,0 бит/слово).",
+    "helpPrivacy": "Без сервера, аккаунтов и отправки данных. Всё только в памяти.",
+    "cryptoUnavailable": "Web Crypto API недоступен."
+  },
+  "tr": {
+    "name": "Türkçe",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Ayarları ayrı tutulan sabit bir sürümü yeni sekmede açın veya HTML dosyasını indirin. Geçerli sürüm değişmez.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip sürüm geçmişini yeniden açın.",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle seçeneklerine dokunun.",
+    "installAndroid": "Chrome’da ⋮ menüsünü açın, Yükle veya Ana ekrana ekle seçeneğine dokunun ve talimatları izleyin.",
+    "download": "Çevrimdışı HTML dosyasını indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulamayı güncellemek için “Güncellemeleri denetle ve yükle” seçeneğine dokunun. Yeni sürüm bir sonraki açılışta etkinleşir.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez. Güncellemeden sonra dosyayı yeniden indirin.",
+    "fixedVersion": "HTML dosyası internete bağlıyken bile otomatik olarak güncellenmez. Yeni sürüm için dosyayı yeniden indirin.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği",
+    "clear": "Sıfırla",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appName": "Pass Forge",
+    "bits": "bit",
+    "copy": "Kopyala",
+    "copied": "Kopyalandı",
+    "copyFailed": "Kopyalanamadı — elle seçin",
+    "regenerate": "Yeni",
+    "sharePreset": "Kuralı paylaş (parola yok)",
+    "presetCopied": "Bağlantı kopyalandı (parola yok)",
+    "modePassword": "Parola",
+    "modePassphrase": "Parola cümlesi",
+    "modeCheck": "Kontrol",
+    "length": "Uzunluk",
+    "decreaseLen": "Uzunluğu azalt",
+    "increaseLen": "Uzunluğu artır",
+    "excludeAmbiguous": "Benzerleri hariç tut (0 O l 1 I |)",
+    "groupBy4": "4’lü grupla",
+    "needOneCharset": "En az bir karakter türü açık olmalı",
+    "words": "Kelime",
+    "decreaseWords": "Kelime azalt",
+    "increaseWords": "Kelime artır",
+    "separator": "Ayırıcı",
+    "sepSpace": "Boşluk",
+    "sepNone": "Yok",
+    "capitalizeWords": "İlk harf büyük",
+    "includeDigit": "Rakam ekle",
+    "wordlistNote": "2.048 kelimelik liste · kelime başı 11,0 bit",
+    "checkLabel": "Parolayı yerelde değerlendir",
+    "checkPlaceholder": "Yazın veya yapıştırın…",
+    "checkShow": "Göster",
+    "checkHide": "Gizle",
+    "checkClear": "Temizle",
+    "checkEmpty": "Aşağıya bir parola yazın",
+    "checkPrivacy": "Yalnızca bellekte çalışır. Kaydedilmez veya gönderilmez.",
+    "crackTitle": "Tahmini kırılma süresi",
+    "crackSub": "Ortalama (%50 arama)",
+    "attackOnline": "Çevrimiçi giriş",
+    "attackSlow": "Yavaş özet (Argon2)",
+    "attackFast": "Hızlı GPU özeti",
+    "historyTitle": "Oturum geçmişi",
+    "historyHint": "Yalnızca bu sekmenin belleğinde tutulur.",
+    "historyEmpty": "Henüz kayıt yok.",
+    "historyCleared": "Geçmiş temizlendi",
+    "historyChars": "{n} karakter",
+    "historyWords": "{n} kelime",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Çok zayıf",
+    "strengthWeak": "Zayıf",
+    "strengthGood": "İyi",
+    "strengthStrong": "Güçlü",
+    "strengthVeryStrong": "Çok güçlü",
+    "timeInstant": "Anında",
+    "timeLessSec": "< 1 sn",
+    "timeSeconds": "{n} sn",
+    "timeMinutes": "{n} dk",
+    "timeHours": "{n} sa",
+    "timeDays": "{n} gün",
+    "timeMonths": "{n} ay",
+    "timeYears": "{n} yıl",
+    "timeThousandYears": "{n} bin yıl",
+    "timeMillionYears": "{n} M yıl",
+    "timeBillionYears": "{n} Mr yıl",
+    "timeTrillionYears": "{n} Tr yıl",
+    "timeUniverse": "> 1 katrilyon yıl",
+    "flagCommon": "Yaygın parola kalıbı",
+    "flagRepeat": "Tekrarlanan karakterler",
+    "flagSequence": "Ardışık dizi",
+    "flagKeyboard": "Klavye düzeni",
+    "flagDate": "Yıl veya tarih",
+    "flagShort": "12 karakterden kısa",
+    "flagNone": "Belirgin zayıflık bulunamadı",
+    "helpAbout": "Web Crypto API ile tarayıcıda güvenli parola ve parola cümlesi üretir.",
+    "helpMath": "Kesin entropi içerme-dışlama ilkesiyle hesaplanır. 2.048 kelimelik özgün liste (11,0 bit/kelime).",
+    "helpPrivacy": "Sunucu, hesap ve yükleme yok. Veriler yalnızca bellekte kalır.",
+    "cryptoUnavailable": "Web Crypto API kullanılamıyor."
+  },
+  "ar": {
+    "name": "العربية",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا بإعدادات مستقلة في علامة تبويب جديدة أو نزّل ملف HTML. لن يتغير الإصدار الحالي.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة متاحة.",
+    "pastUnavailable": "تحقق من الاتصال بالإنترنت وافتح سجل الإصدارات مجددًا.",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome، افتح قائمة ⋮ واختر «تثبيت» أو «إضافة إلى الشاشة الرئيسية»، ثم اتبع التعليمات.",
+    "download": "تنزيل ملف HTML للعمل دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها». يسري التحديث عند فتح التطبيق مجددًا.",
+    "downloadHelp": "احفظ الإصدار الحالي كملف HTML للاستخدام دون اتصال. لا يؤدي التنزيل إلى تحديث التطبيق المثبّت. نزّل الملف مجددًا بعد التحديث.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا حتى عند الاتصال بالإنترنت. نزّله مرة أخرى للحصول على إصدار أحدث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية",
+    "clear": "مسح",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appName": "Pass Forge",
+    "bits": "بت",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "copyFailed": "تعذر النسخ — حدد يدويًا",
+    "regenerate": "جديد",
+    "sharePreset": "مشاركة الإعدادات (دون كلمة مرور)",
+    "presetCopied": "تم نسخ رابط الإعدادات (دون كلمة مرور)",
+    "modePassword": "كلمة مرور",
+    "modePassphrase": "عبارة مرور",
+    "modeCheck": "فحص",
+    "length": "الطول",
+    "decreaseLen": "تقليل الطول",
+    "increaseLen": "زيادة الطول",
+    "excludeAmbiguous": "استبعاد المتشابهة (0 O l 1 I |)",
+    "groupBy4": "تجميع كل 4 أحرف",
+    "needOneCharset": "أبقِ نوعًا واحدًا على الأقل",
+    "words": "كلمات",
+    "decreaseWords": "تقليل الكلمات",
+    "increaseWords": "زيادة الكلمات",
+    "separator": "الفاصل",
+    "sepSpace": "مسافة",
+    "sepNone": "بدون",
+    "capitalizeWords": "حرف كبير أول",
+    "includeDigit": "إضافة رقم",
+    "wordlistNote": "قائمة محلية من 2,048 كلمة · 11.0 بت لكل كلمة",
+    "checkLabel": "افحص كلمة مرور محليًا",
+    "checkPlaceholder": "اكتب أو الصق…",
+    "checkShow": "إظهار",
+    "checkHide": "إخفاء",
+    "checkClear": "مسح",
+    "checkEmpty": "اكتب كلمة مرور أدناه",
+    "checkPrivacy": "يُفحص في الذاكرة فقط ولا يُحفظ أو يُرسل.",
+    "crackTitle": "وقت الكسر المقدّر",
+    "crackSub": "المتوسط (50% من الاحتمالات)",
+    "attackOnline": "تسجيل عبر الإنترنت",
+    "attackSlow": "تجزئة بطيئة (Argon2)",
+    "attackFast": "تجزئة GPU سريعة",
+    "historyTitle": "سجل الجلسة",
+    "historyHint": "في ذاكرة هذه العلامة فقط ويُمسح عند الإغلاق.",
+    "historyEmpty": "لا توجد عناصر بعد.",
+    "historyCleared": "تم مسح السجل",
+    "historyChars": "{n} حرفًا",
+    "historyWords": "{n} كلمات",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "ضعيفة جدًا",
+    "strengthWeak": "ضعيفة",
+    "strengthGood": "جيدة",
+    "strengthStrong": "قوية",
+    "strengthVeryStrong": "قوية جدًا",
+    "timeInstant": "فوري",
+    "timeLessSec": "أقل من ثانية",
+    "timeSeconds": "{n} ث",
+    "timeMinutes": "{n} د",
+    "timeHours": "{n} س",
+    "timeDays": "{n} يوم",
+    "timeMonths": "{n} شهر",
+    "timeYears": "{n} سنة",
+    "timeThousandYears": "{n} ألف سنة",
+    "timeMillionYears": "{n} مليون سنة",
+    "timeBillionYears": "{n} مليار سنة",
+    "timeTrillionYears": "{n} تريليون سنة",
+    "timeUniverse": "> كوادريليون سنة",
+    "flagCommon": "نمط شائع جدًا",
+    "flagRepeat": "أحرف مكررة",
+    "flagSequence": "تسلسل متتابع",
+    "flagKeyboard": "نمط لوحة المفاتيح",
+    "flagDate": "سنة أو تاريخ",
+    "flagShort": "أقصر من 12 حرفًا",
+    "flagNone": "لا توجد أنماط ضعيفة واضحة",
+    "helpAbout": "ينشئ كلمات مرور وعبارات مرور عشوائية عبر Web Crypto API دون تحيز.",
+    "helpMath": "إنتروبيا دقيقة بمبدأ الشمول والاستبعاد. قائمة أصلية من 2,048 كلمة (11.0 بت/كلمة).",
+    "helpPrivacy": "دون خادم أو حساب أو رفع بيانات. كل شيء يبقى في الذاكرة فقط.",
+    "cryptoUnavailable": "واجهة Web Crypto API غير متاحة."
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "अलग सेटिंग वाला पुराना संस्करण नए टैब में खोलें या HTML फ़ाइल डाउनलोड करें। यह अपने आप अपडेट नहीं होगा और मौजूदा संस्करण नहीं बदलेगा।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण उपलब्ध नहीं है।",
+    "pastUnavailable": "इंटरनेट कनेक्शन जाँचें और इतिहास फिर से खोलें।",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "installApple": "Safari में शेयर करें → होम स्क्रीन पर जोड़ें → जोड़ें पर टैप करें।",
+    "installAndroid": "Chrome में ⋮ मेन्यू खोलें, इंस्टॉल करें या होम स्क्रीन पर जोड़ें चुनें और निर्देशों का पालन करें।",
+    "download": "ऑफ़लाइन इस्तेमाल के लिए HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल किए गए ऐप को अपडेट करने के लिए “अपडेट देखें और इंस्टॉल करें” चुनें। अगली बार खोलने पर नया संस्करण चलेगा।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML फ़ाइल में सहेजें। डाउनलोड से इंस्टॉल किया गया ऐप अपडेट नहीं होगा। अपडेट के बाद फ़ाइल फिर डाउनलोड करें।",
+    "fixedVersion": "इंटरनेट से जुड़े होने पर भी HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए इसे दोबारा डाउनलोड करें।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि अगर आपको ये छोटे-छोटे टूल पसंद आएँ, तो ताइवान भी थोड़ा और प्यारा लगेगा।",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध",
+    "clear": "रीसेट",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "आपके पास नवीनतम संस्करण है।",
+    "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appName": "Pass Forge",
+    "bits": "बिट",
+    "copy": "कॉपी करें",
+    "copied": "कॉपी हो गया",
+    "copyFailed": "कॉपी विफल — मैन्युअल चुनें",
+    "regenerate": "नया",
+    "sharePreset": "नियम साझा करें (बिना पासवर्ड)",
+    "presetCopied": "नियम लिंक कॉपी हुआ (पासवर्ड शामिल नहीं)",
+    "modePassword": "पासवर्ड",
+    "modePassphrase": "पासफ़्रेज़",
+    "modeCheck": "जाँच",
+    "length": "लंबाई",
+    "decreaseLen": "लंबाई घटाएँ",
+    "increaseLen": "लंबाई बढ़ाएँ",
+    "excludeAmbiguous": "भ्रामक अक्षर हटाएँ (0 O l 1 I |)",
+    "groupBy4": "4-4 अक्षरों के समूह",
+    "needOneCharset": "कम से कम एक प्रकार सक्रिय रखें",
+    "words": "शब्द",
+    "decreaseWords": "शब्द घटाएँ",
+    "increaseWords": "शब्द बढ़ाएँ",
+    "separator": "विभाजक",
+    "sepSpace": "स्पेस",
+    "sepNone": "कोई नहीं",
+    "capitalizeWords": "पहला अक्षर बड़ा",
+    "includeDigit": "एक अंक जोड़ें",
+    "wordlistNote": "स्थानीय 2,048 शब्द सूची · 11.0 बिट/शब्द",
+    "checkLabel": "स्थानीय रूप से पासवर्ड जाँचें",
+    "checkPlaceholder": "टाइप या पेस्ट करें…",
+    "checkShow": "दिखाएँ",
+    "checkHide": "छिपाएँ",
+    "checkClear": "साफ़ करें",
+    "checkEmpty": "नीचे पासवर्ड दर्ज करें",
+    "checkPrivacy": "केवल मेमोरी में जाँच। सहेजा या भेजा नहीं जाता।",
+    "crackTitle": "अनुमानित क्रैक समय",
+    "crackSub": "औसत (50% खोज स्थान)",
+    "attackOnline": "ऑनलाइन लॉगिन",
+    "attackSlow": "धीमा हैश (Argon2)",
+    "attackFast": "तेज़ GPU हैश",
+    "historyTitle": "सत्र इतिहास",
+    "historyHint": "केवल इस टैब की मेमोरी में। बंद करते ही साफ़।",
+    "historyEmpty": "अभी कोई रिकॉर्ड नहीं।",
+    "historyCleared": "इतिहास साफ़ हुआ",
+    "historyChars": "{n} अक्षर",
+    "historyWords": "{n} शब्द",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "बहुत कमज़ोर",
+    "strengthWeak": "कमज़ोर",
+    "strengthGood": "अच्छा",
+    "strengthStrong": "मज़बूत",
+    "strengthVeryStrong": "बहुत मज़बूत",
+    "timeInstant": "तुरंत",
+    "timeLessSec": "< 1 सेकंड",
+    "timeSeconds": "{n} सेकंड",
+    "timeMinutes": "{n} मिनट",
+    "timeHours": "{n} घंटे",
+    "timeDays": "{n} दिन",
+    "timeMonths": "{n} महीने",
+    "timeYears": "{n} साल",
+    "timeThousandYears": "{n} हज़ार साल",
+    "timeMillionYears": "{n} मिलियन साल",
+    "timeBillionYears": "{n} बिलियन साल",
+    "timeTrillionYears": "{n} ट्रिलियन साल",
+    "timeUniverse": "> 1 क्वाड्रिलियन साल",
+    "flagCommon": "सामान्य कमज़ोर पासवर्ड",
+    "flagRepeat": "दोहराए गए अक्षर",
+    "flagSequence": "क्रमिक अक्षर/अंक",
+    "flagKeyboard": "कीबोर्ड पैटर्न",
+    "flagDate": "साल या तारीख़",
+    "flagShort": "12 अक्षरों से कम",
+    "flagNone": "कोई स्पष्ट कमज़ोरी नहीं",
+    "helpAbout": "Web Crypto API से ब्राउज़र में ही सुरक्षित पासवर्ड और पासफ़्रेज़ बनाता है।",
+    "helpMath": "सटीक एंट्रॉपी गणित और 2,048 शब्दों की मूल सूची (11.0 बिट/शब्द)।",
+    "helpPrivacy": "कोई सर्वर, खाता या अपलोड नहीं। सब कुछ केवल मेमोरी में रहता है।",
+    "cryptoUnavailable": "Web Crypto API उपलब्ध नहीं है।"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা সেটিংসসহ পুরোনো সংস্করণ নতুন ট্যাবে খুলুন বা HTML ফাইল ডাউনলোড করুন। এটি নিজে থেকে আপডেট হবে না এবং বর্তমান সংস্করণ বদলাবে না।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "ইন্টারনেট সংযোগ দেখে আবার ইতিহাস খুলুন।",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন চাপুন।",
+    "installAndroid": "Chrome-এ ⋮ মেনু খুলুন, ইনস্টল করুন বা হোম স্ক্রিনে যোগ করুন বেছে নিন এবং নির্দেশনা অনুসরণ করুন।",
+    "download": "অফলাইনে ব্যবহারের জন্য HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপ আপডেট করতে “আপডেট খুঁজুন ও ইনস্টল করুন” বেছে নিন। পরের বার খুললে নতুন সংস্করণ চালু হবে।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML ফাইল হিসেবে রাখুন। ডাউনলোড করলে ইনস্টল করা অ্যাপ আপডেট হয় না। আপডেটের পর আবার ডাউনলোড করুন।",
+    "fixedVersion": "ইন্টারনেট সংযোগ থাকলেও HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট ছোট টুলগুলো আপনার ভালো লাগলে তাইওয়ানকেও আরেকটু বেশি ভালো লাগবে।",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ",
+    "clear": "মুছুন",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appName": "Pass Forge",
+    "bits": "বিট",
+    "copy": "কপি",
+    "copied": "কপি হয়েছে",
+    "copyFailed": "কপি ব্যর্থ — নিজে নির্বাচন করুন",
+    "regenerate": "নতুন",
+    "sharePreset": "নিয়ম শেয়ার করুন (পাসওয়ার্ড ছাড়া)",
+    "presetCopied": "লিংক কপি হয়েছে (পাসওয়ার্ড নেই)",
+    "modePassword": "পাসওয়ার্ড",
+    "modePassphrase": "পাসফ্রেজ",
+    "modeCheck": "যাচাই",
+    "length": "দৈর্ঘ্য",
+    "decreaseLen": "দৈর্ঘ্য কমান",
+    "increaseLen": "দৈর্ঘ্য বাড়ান",
+    "excludeAmbiguous": "বিভ্রান্তিকর অক্ষর বাদ (0 O l 1 I |)",
+    "groupBy4": "৪ অক্ষরে ভাগ",
+    "needOneCharset": "অন্তত একটি ধরন চালু রাখুন",
+    "words": "শব্দ",
+    "decreaseWords": "শব্দ কমান",
+    "increaseWords": "শব্দ বাড়ান",
+    "separator": "বিভাজক",
+    "sepSpace": "স্পেস",
+    "sepNone": "নেই",
+    "capitalizeWords": "প্রথম অক্ষর বড়",
+    "includeDigit": "একটি সংখ্যা যোগ",
+    "wordlistNote": "২,০৪৮ শব্দের তালিকা · ১১.০ বিট/শব্দ",
+    "checkLabel": "স্থানীয়ভাবে পাসওয়ার্ড যাচাই",
+    "checkPlaceholder": "লিখুন বা পেস্ট করুন…",
+    "checkShow": "দেখুন",
+    "checkHide": "লুকান",
+    "checkClear": "মুছুন",
+    "checkEmpty": "নিচে পাসওয়ার্ড লিখুন",
+    "checkPrivacy": "শুধু মেমোরিতে যাচাই হয়। সংরক্ষণ বা আপলোড হয় না।",
+    "crackTitle": "আনুমানিক ভাঙার সময়",
+    "crackSub": "গড় (৫০% সম্ভাবনা)",
+    "attackOnline": "অনলাইন লগইন",
+    "attackSlow": "ধীর হ্যাশ (Argon2)",
+    "attackFast": "দ্রুত GPU হ্যাশ",
+    "historyTitle": "সেশন ইতিহাস",
+    "historyHint": "শুধু এই ট্যাবের মেমোরিতে থাকে।",
+    "historyEmpty": "এখনো কিছু তৈরি হয়নি।",
+    "historyCleared": "ইতিহাস মুছে ফেলা হয়েছে",
+    "historyChars": "{n} অক্ষর",
+    "historyWords": "{n} শব্দ",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "খুব দুর্বল",
+    "strengthWeak": "দুর্বল",
+    "strengthGood": "ভালো",
+    "strengthStrong": "শক্তিশালী",
+    "strengthVeryStrong": "অত্যন্ত শক্তিশালী",
+    "timeInstant": "তাৎক্ষণিক",
+    "timeLessSec": "< ১ সেকেন্ড",
+    "timeSeconds": "{n} সে",
+    "timeMinutes": "{n} মি",
+    "timeHours": "{n} ঘ",
+    "timeDays": "{n} দিন",
+    "timeMonths": "{n} মাস",
+    "timeYears": "{n} বছর",
+    "timeThousandYears": "{n} হাজার বছর",
+    "timeMillionYears": "{n} মিলিয়ন বছর",
+    "timeBillionYears": "{n} বিলিয়ন বছর",
+    "timeTrillionYears": "{n} ট্রিলিয়ন বছর",
+    "timeUniverse": "> কোয়াড্রিলিয়ন বছর",
+    "flagCommon": "সাধারণ দুর্বল পাসওয়ার্ড",
+    "flagRepeat": "পুনরাবৃত্ত অক্ষর",
+    "flagSequence": "ধারাবাহিক অক্ষর/সংখ্যা",
+    "flagKeyboard": "কীবোর্ড প্যাটার্ন",
+    "flagDate": "সাল বা তারিখ",
+    "flagShort": "১২ অক্ষরের কম",
+    "flagNone": "স্পষ্ট দুর্বলতা পাওয়া যায়নি",
+    "helpAbout": "Web Crypto API দিয়ে ব্রাউজারেই নিরাপদ পাসওয়ার্ড ও পাসফ্রেজ তৈরি করে।",
+    "helpMath": "সঠিক এন্ট্রপি গণনা ও ২,০৪৮ শব্দের নিজস্ব তালিকা (১১.০ বিট/শব্দ)।",
+    "helpPrivacy": "সার্ভার, অ্যাকাউন্ট বা আপলোড নেই। সবই শুধু মেমোরিতে থাকে।",
+    "cryptoUnavailable": "Web Crypto API পাওয়া যায়নি।"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru dengan pengaturan terpisah atau unduh file HTML. Versi saat ini tidak berubah.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi internet dan buka kembali riwayat versi.",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "installApple": "Di Safari, ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome, buka menu ⋮, pilih Instal atau Tambahkan ke layar utama, lalu ikuti petunjuknya.",
+    "download": "Unduh HTML untuk penggunaan offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”. Versi baru berlaku saat aplikasi dibuka kembali.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Unduhan tidak memperbarui aplikasi terinstal. Unduh kembali setelah memperbarui aplikasi.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis meskipun terhubung ke internet. Unduh lagi untuk mendapatkan versi yang lebih baru.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat-alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "feedback": "Laporkan masalah / saran / ide aplikasi",
+    "clear": "Hapus",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appName": "Pass Forge",
+    "bits": "bit",
+    "copy": "Salin",
+    "copied": "Disalin",
+    "copyFailed": "Gagal menyalin — pilih manual",
+    "regenerate": "Baru",
+    "sharePreset": "Bagikan preset (tanpa sandi)",
+    "presetCopied": "Tautan preset disalin (tanpa sandi)",
+    "modePassword": "Sandi",
+    "modePassphrase": "Frasa sandi",
+    "modeCheck": "Cek",
+    "length": "Panjang",
+    "decreaseLen": "Kurangi panjang",
+    "increaseLen": "Tambah panjang",
+    "excludeAmbiguous": "Kecualikan karakter mirip (0 O l 1 I |)",
+    "groupBy4": "Kelompokkan per 4",
+    "needOneCharset": "Sisakan minimal satu jenis karakter",
+    "words": "Kata",
+    "decreaseWords": "Kurangi kata",
+    "increaseWords": "Tambah kata",
+    "separator": "Pemisah",
+    "sepSpace": "Spasi",
+    "sepNone": "Tidak ada",
+    "capitalizeWords": "Huruf kapital awal",
+    "includeDigit": "Sertakan angka",
+    "wordlistNote": "Daftar lokal 2.048 kata · 11,0 bit/kata",
+    "checkLabel": "Evaluasi sandi secara lokal",
+    "checkPlaceholder": "Ketik atau tempel…",
+    "checkShow": "Tampilkan",
+    "checkHide": "Sembunyikan",
+    "checkClear": "Hapus",
+    "checkEmpty": "Ketik sandi di bawah",
+    "checkPrivacy": "Hanya di memori. Tidak pernah disimpan atau diunggah.",
+    "crackTitle": "Perkiraan waktu bobol",
+    "crackSub": "Rata-rata (50% ruang)",
+    "attackOnline": "Login daring",
+    "attackSlow": "Hash lambat (Argon2)",
+    "attackFast": "Hash cepat GPU",
+    "historyTitle": "Riwayat sesi",
+    "historyHint": "Hanya di memori tab ini.",
+    "historyEmpty": "Belum ada sandi dibuat.",
+    "historyCleared": "Riwayat dibersihkan",
+    "historyChars": "{n} kar.",
+    "historyWords": "{n} kata",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Sangat lemah",
+    "strengthWeak": "Lemah",
+    "strengthGood": "Baik",
+    "strengthStrong": "Kuat",
+    "strengthVeryStrong": "Sangat kuat",
+    "timeInstant": "Instan",
+    "timeLessSec": "< 1 dtk",
+    "timeSeconds": "{n} dtk",
+    "timeMinutes": "{n} mnt",
+    "timeHours": "{n} jam",
+    "timeDays": "{n} hari",
+    "timeMonths": "{n} bln",
+    "timeYears": "{n} thn",
+    "timeThousandYears": "{n} rb thn",
+    "timeMillionYears": "{n} jt thn",
+    "timeBillionYears": "{n} M thn",
+    "timeTrillionYears": "{n} T thn",
+    "timeUniverse": "> kuadriliun thn",
+    "flagCommon": "Pola sandi umum",
+    "flagRepeat": "Karakter berulang",
+    "flagSequence": "Urutan berurutan",
+    "flagKeyboard": "Pola papan ketik",
+    "flagDate": "Tahun atau tanggal",
+    "flagShort": "Kurang dari 12 karakter",
+    "flagNone": "Tidak ada pola lemah jelas",
+    "helpAbout": "Membuat sandi dan frasa acak lewat Web Crypto API tanpa bias.",
+    "helpMath": "Entropi eksak inklusi-eksklusi dengan daftar asli 2.048 kata (11,0 bit/kata).",
+    "helpPrivacy": "Tanpa server, tanpa akun, tanpa unggahan. Hanya di memori.",
+    "cryptoUnavailable": "Web Crypto API tidak tersedia."
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới với cài đặt riêng hoặc tải tệp HTML. Phiên bản hiện tại không thay đổi.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại lịch sử phiên bản.",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "installApple": "Trong Safari, chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome, mở trình đơn ⋮, chọn Cài đặt hoặc Thêm vào màn hình chính rồi làm theo hướng dẫn.",
+    "download": "Tải tệp HTML dùng ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”. Phiên bản mới có hiệu lực vào lần mở tiếp theo.",
+    "downloadHelp": "Lưu phiên bản hiện tại dưới dạng HTML ngoại tuyến. Việc tải xuống không cập nhật ứng dụng đã cài. Hãy tải lại tệp sau khi cập nhật.",
+    "fixedVersion": "Tệp HTML không tự cập nhật ngay cả khi có mạng. Hãy tải lại để dùng phiên bản mới hơn.",
+    "author": "TaiOne nghe gần giống Taiwan, tên tiếng Anh của Đài Loan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng",
+    "clear": "Xóa",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng phiên bản mới nhất.",
+    "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appName": "Pass Forge",
+    "bits": "bit",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "copyFailed": "Lỗi sao chép — chọn thủ công",
+    "regenerate": "Tạo mới",
+    "sharePreset": "Chia sẻ cấu hình (không mật khẩu)",
+    "presetCopied": "Đã sao chép liên kết cấu hình (không kèm mật khẩu)",
+    "modePassword": "Mật khẩu",
+    "modePassphrase": "Cụm từ",
+    "modeCheck": "Kiểm tra",
+    "length": "Độ dài",
+    "decreaseLen": "Giảm độ dài",
+    "increaseLen": "Tăng độ dài",
+    "excludeAmbiguous": "Loại ký tự dễ nhầm (0 O l 1 I |)",
+    "groupBy4": "Nhóm 4 ký tự",
+    "needOneCharset": "Giữ ít nhất một loại ký tự",
+    "words": "Số từ",
+    "decreaseWords": "Giảm từ",
+    "increaseWords": "Tăng từ",
+    "separator": "Phân tách",
+    "sepSpace": "Khoảng trắng",
+    "sepNone": "Không",
+    "capitalizeWords": "Viết hoa đầu từ",
+    "includeDigit": "Thêm chữ số",
+    "wordlistNote": "Danh sách cục bộ 2.048 từ · 11,0 bit/từ",
+    "checkLabel": "Đánh giá mật khẩu cục bộ",
+    "checkPlaceholder": "Nhập hoặc dán…",
+    "checkShow": "Hiện",
+    "checkHide": "Ẩn",
+    "checkClear": "Xóa",
+    "checkEmpty": "Nhập mật khẩu bên dưới",
+    "checkPrivacy": "Chỉ xử lý trong bộ nhớ. Không lưu hay gửi đi.",
+    "crackTitle": "Thời gian bẻ khóa ước tính",
+    "crackSub": "Trung bình (50% không gian)",
+    "attackOnline": "Đăng nhập trực tuyến",
+    "attackSlow": "Băm chậm (Argon2)",
+    "attackFast": "Băm GPU nhanh",
+    "historyTitle": "Lịch sử phiên",
+    "historyHint": "Chỉ lưu trong bộ nhớ thẻ này.",
+    "historyEmpty": "Chưa có mục nào.",
+    "historyCleared": "Đã xóa lịch sử",
+    "historyChars": "{n} ký tự",
+    "historyWords": "{n} từ",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "Rất yếu",
+    "strengthWeak": "Yếu",
+    "strengthGood": "Tốt",
+    "strengthStrong": "Mạnh",
+    "strengthVeryStrong": "Rất mạnh",
+    "timeInstant": "Tức thì",
+    "timeLessSec": "< 1 giây",
+    "timeSeconds": "{n} giây",
+    "timeMinutes": "{n} phút",
+    "timeHours": "{n} giờ",
+    "timeDays": "{n} ngày",
+    "timeMonths": "{n} tháng",
+    "timeYears": "{n} năm",
+    "timeThousandYears": "{n} nghìn năm",
+    "timeMillionYears": "{n} triệu năm",
+    "timeBillionYears": "{n} tỷ năm",
+    "timeTrillionYears": "{n} nghìn tỷ năm",
+    "timeUniverse": "> triệu tỷ năm",
+    "flagCommon": "Mật khẩu phổ biến",
+    "flagRepeat": "Ký tự lặp lại",
+    "flagSequence": "Chuỗi liên tiếp",
+    "flagKeyboard": "Mẫu bàn phím",
+    "flagDate": "Năm hoặc ngày tháng",
+    "flagShort": "Dưới 12 ký tự",
+    "flagNone": "Không thấy điểm yếu rõ rệt",
+    "helpAbout": "Tạo mật khẩu và cụm từ bằng Web Crypto API không thiên lệch.",
+    "helpMath": "Entropy chính xác theo bao hàm-loại trừ. Danh sách gốc 2.048 từ (11,0 bit/từ).",
+    "helpPrivacy": "Không máy chủ, không tài khoản, không tải lên. Chỉ trong bộ nhớ.",
+    "cryptoUnavailable": "Web Crypto API không khả dụng."
+  },
+  "th": {
+    "name": "ไทย",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าที่ไม่อัปเดตอัตโนมัติในแท็บใหม่โดยแยกการตั้งค่า หรือดาวน์โหลดไฟล์ HTML เวอร์ชันปัจจุบันจะไม่เปลี่ยนแปลง",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วเปิดประวัติเวอร์ชันอีกครั้ง",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome ให้เปิดเมนู ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก แล้วทำตามคำแนะนำ",
+    "download": "ดาวน์โหลด HTML สำหรับใช้ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์จะตรวจสอบการอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต” เวอร์ชันใหม่จะมีผลเมื่อเปิดครั้งถัดไป",
+    "downloadHelp": "บันทึกเวอร์ชันปัจจุบันเป็นไฟล์ HTML ออฟไลน์ การดาวน์โหลดจะไม่อัปเดตแอปที่ติดตั้ง โปรดดาวน์โหลดไฟล์อีกครั้งหลังอัปเดต",
+    "fixedVersion": "ไฟล์ HTML จะไม่อัปเดตอัตโนมัติแม้จะเชื่อมต่ออินเทอร์เน็ต หากต้องการเวอร์ชันใหม่ ให้ดาวน์โหลดอีกครั้ง",
+    "author": "TaiOne ออกเสียงคล้ายกับคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ ก็หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่",
+    "clear": "ล้าง",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appName": "Pass Forge",
+    "bits": "บิต",
+    "copy": "คัดลอก",
+    "copied": "คัดลอกแล้ว",
+    "copyFailed": "คัดลอกไม่ได้ — เลือกเอง",
+    "regenerate": "สุ่มใหม่",
+    "sharePreset": "แชร์การตั้งค่า (ไม่มีรหัสผ่าน)",
+    "presetCopied": "คัดลอกลิงก์แล้ว (ไม่มีรหัสผ่าน)",
+    "modePassword": "รหัสผ่าน",
+    "modePassphrase": "วลีรหัสผ่าน",
+    "modeCheck": "ตรวจสอบ",
+    "length": "ความยาว",
+    "decreaseLen": "ลดความยาว",
+    "increaseLen": "เพิ่มความยาว",
+    "excludeAmbiguous": "ตัดตัวที่คล้ายกัน (0 O l 1 I |)",
+    "groupBy4": "แบ่งกลุ่มละ 4",
+    "needOneCharset": "เปิดไว้อย่างน้อยหนึ่งประเภท",
+    "words": "จำนวนคำ",
+    "decreaseWords": "ลดคำ",
+    "increaseWords": "เพิ่มคำ",
+    "separator": "ตัวคั่น",
+    "sepSpace": "เว้นวรรค",
+    "sepNone": "ไม่มี",
+    "capitalizeWords": "ขึ้นต้นตัวใหญ่",
+    "includeDigit": "ใส่ตัวเลขสุ่ม",
+    "wordlistNote": "รายการคำในเครื่อง 2,048 คำ · 11.0 บิต/คำ",
+    "checkLabel": "ประเมินรหัสผ่านในเครื่อง",
+    "checkPlaceholder": "พิมพ์หรือวาง…",
+    "checkShow": "แสดง",
+    "checkHide": "ซ่อน",
+    "checkClear": "ล้าง",
+    "checkEmpty": "พิมพ์รหัสผ่านด้านล่าง",
+    "checkPrivacy": "ประมวลผลในหน่วยความจำเท่านั้น ไม่บันทึกหรือส่งออก",
+    "crackTitle": "เวลาคาดการณ์ในการถอดรหัส",
+    "crackSub": "ค่าเฉลี่ย (50% ของพื้นที่)",
+    "attackOnline": "ล็อกอินออนไลน์",
+    "attackSlow": "แฮชช้า (Argon2)",
+    "attackFast": "แฮชเร็ว GPU",
+    "historyTitle": "ประวัติเซสชัน",
+    "historyHint": "เก็บในหน่วยความจำแท็บนี้เท่านั้น",
+    "historyEmpty": "ยังไม่มีรายการ",
+    "historyCleared": "ล้างประวัติแล้ว",
+    "historyChars": "{n} ตัว",
+    "historyWords": "{n} คำ",
+    "strengthEmpty": "—",
+    "strengthVeryWeak": "อ่อนมาก",
+    "strengthWeak": "อ่อน",
+    "strengthGood": "ดี",
+    "strengthStrong": "แข็งแรง",
+    "strengthVeryStrong": "แข็งแรงมาก",
+    "timeInstant": "ทันที",
+    "timeLessSec": "< 1 วินาที",
+    "timeSeconds": "{n} วิ",
+    "timeMinutes": "{n} นาที",
+    "timeHours": "{n} ชม.",
+    "timeDays": "{n} วัน",
+    "timeMonths": "{n} เดือน",
+    "timeYears": "{n} ปี",
+    "timeThousandYears": "{n} พันปี",
+    "timeMillionYears": "{n} ล้านปี",
+    "timeBillionYears": "{n} พันล้านปี",
+    "timeTrillionYears": "{n} ล้านล้านปี",
+    "timeUniverse": "> พันล้านล้านปี",
+    "flagCommon": "รูปแบบรหัสผ่านทั่วไป",
+    "flagRepeat": "ตัวอักษรซ้ำ",
+    "flagSequence": "ลำดับต่อเนื่อง",
+    "flagKeyboard": "รูปแบบแป้นพิมพ์",
+    "flagDate": "ปีหรือวันที่",
+    "flagShort": "สั้นกว่า 12 ตัว",
+    "flagNone": "ไม่พบจุดอ่อนชัดเจน",
+    "helpAbout": "สร้างรหัสผ่านและวลีด้วย Web Crypto API ในเบราว์เซอร์โดยตรง",
+    "helpMath": "คำนวณเอนโทรปีแบบแม่นยำ พร้อมรายการคำต้นฉบับ 2,048 คำ (11.0 บิต/คำ)",
+    "helpPrivacy": "ไร้เซิร์ฟเวอร์ ไร้บัญชี ไร้การอัปโหลด ทุกอย่างอยู่ในหน่วยความจำเท่านั้น",
+    "cryptoUnavailable": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+// Original curated 2,048-word (2^11) Diceware-style wordlist for Pass Forge.
+// Common, unambiguous, everyday English words (3-7 lowercase ASCII letters),
+// evenly sampled across A-Z. Exact entropy per word: log2(2048) = 11.000 bits.
+const DICE_WORDS = [
+  'able','acorn','acre','act','add','adobe','adopt','afar','age','aged','agile','agree','ahead','aid','air','aisle',
+  'alarm','alder','alert','algae','align','alike','alive','allow','alloy','aloe','aloft','along','aloof','aloud','altar','alter',
+  'amber','amid','amiss','among','amuse','angel','angle','ankle','anvil','apart','apex','apply','apron','aqua','arc','arch',
+  'area','arena','arise','arm','armor','aroma','array','arrow','ash','ashen','aside','aspen','asset','atlas','atom','attic',
+  'audio','audit','aunt','aura','auto','avid','avoid','await','award','aware','away','awe','axis','axle','azure','back',
+  'bacon','badge','bagel','bail','bait','bake','bald','bale','ball','band','bang','banjo','bar','barb','bare','bark',
+  'barn','base','bash','basil','basin','basis','bass','bat','batch','baton','bay','beach','beak','beam','bean','bear',
+  'beast','beat','bed','beef','beep','beet','being','bell','belt','bench','bent','berry','best','bevel','bias','bib',
+  'bill','bind','birch','birth','bison','bit','bite','blame','bland','blank','blaze','bleak','blend','blimp','blink','blip',
+  'blitz','block','bloom','blot','blue','bluff','blunt','blurt','blush','board','boat','bob','body','boil','bolt','bond',
+  'bone','book','boom','boost','booth','born','bosom','both','bough','bound','bow','box','boy','brace','brain','brake',
+  'brand','brave','bravo','bread','breed','brew','briar','brick','brief','brim','brine','brink','brisk','broad','broke','brood',
+  'brook','broom','brow','brown','brush','bud','buddy','buff','build','built','bulb','bulk','bull','bump','bun','bunk',
+  'buoy','burly','burnt','burro','burst','bush','bust','busy','buzz','byte','cab','cabin','cacao','cache','cacti','cadet',
+  'cafe','cage','calf','call','calm','camel','canal','candy','cane','canon','cape','carat','care','cargo','carp','cart',
+  'carve','case','cash','cast','cat','catch','cause','cave','cease','cell','cello','cent','chain','chair','chalk','champ',
+  'chap','charm','chart','chat','cheap','check','cheer','chess','chest','chick','chief','child','chili','chime','chin','chip',
+  'chive','choir','chomp','chore','chose','chuck','chug','chunk','churn','chute','cinch','cite','civic','clad','claim','clamp',
+  'clan','clang','clap','clash','class','claw','clay','clear','cleat','cleft','click','cliff','climb','clip','cloak','clock',
+  'clog','close','cloth','cloud','clove','clown','club','clue','clump','clung','coach','coast','coat','cobalt','cocoa','cod',
+  'code','coil','coin','coke','colt','comb','come','comet','comma','conch','cone','cool','coop','cope','coral','cord',
+  'core','corn','cost','cot','couch','count','court','cove','covet','cow','coy','crab','crack','craft','crag','crane',
+  'crank','crash','crave','crawl','craze','creak','cream','creed','creep','crepe','cress','crest','crib','crime','crisp','crock',
+  'croft','crone','crop','cross','crow','crown','crumb','crush','crust','cube','cuff','cup','cure','curl','curry','cut',
+  'cute','cycle','dad','daily','dairy','daisy','dam','dame','dance','dare','dark','dart','data','date','daunt','dawn',
+  'daze','deal','dealt','dear','debug','debut','deck','decor','decoy','deem','deep','deer','defer','dell','delta','delve',
+  'den','dense','dent','depth','derby','desk','deter','deuce','dew','dial','dice','diet','dig','dime','dine','ding',
+  'dire','disc','dish','disk','diver','dock','dodge','dog','doll','dome','donut','door','dose','dote','doubt','dough',
+  'dove','down','dozen','draft','drain','drake','drama','drape','draw','drawn','dream','dried','drier','drift','drink','drip',
+  'drive','drop','drove','drum','dual','duck','duct','dude','duet','duke','dune','dusk','dust','duty','dwell','dye',
+  'eager','ear','early','earn','earth','easel','east','easy','eaten','eaves','ebb','echo','eddy','edge','edgy','edit',
+  'eel','egg','eight','elbow','elder','elf','elite','elk','elves','email','ember','emery','empty','enact','end','enemy',
+  'enjoy','ensue','entry','envoy','epic','equal','equip','era','erase','erupt','essay','ethic','evade','even','event','every',
+  'evoke','exact','exam','excel','exert','exist','expel','extol','extra','eye','fable','face','fact','fad','fade','fail',
+  'fair','fairy','faith','fall','false','fame','fancy','fang','far','fare','farm','fast','fate','fauna','favor','fawn',
+  'fear','feast','feat','feed','feel','feet','fell','felt','fence','fend','ferry','fest','fetch','fever','few','fiber',
+  'field','fiery','fifth','fifty','fight','file','filet','film','fin','final','find','fine','fir','firm','first','fish',
+  'fist','five','fix','fixed','fjord','flag','flail','flake','flame','flank','flare','flash','flask','flat','flax','flea',
+  'fleet','flick','flier','fling','flip','float','flock','flood','flora','floss','flour','flown','fluff','fluid','flung','flush',
+  'flute','fly','foam','focal','focus','foggy','foil','fold','fond','font','food','for','foray','force','fore','forge',
+  'fork','form','forth','forty','forum','four','fowl','fox','frame','frank','free','freed','fret','fried','frill','frizz',
+  'frog','from','front','frost','frown','fruit','fry','fudge','fuel','fully','fun','fund','fur','furry','fury','fuss',
+  'fuzzy','gable','gait','gala','gale','game','gamut','gang','gap','garb','gas','gate','gauze','gavel','gaze','gear',
+  'gem','gene','genre','get','ghost','giant','gig','gill','gilt','gird','girl','gist','give','glade','gland','glare',
+  'glaze','gleam','glean','glide','glint','globe','glory','gloss','glove','glow','gnome','goal','goat','gold','golf','gone',
+  'good','goose','gorge','gosh','gown','grab','grace','graft','grail','grain','grant','grape','graph','grass','grate','grave',
+  'gravy','graze','great','green','grew','grey','grid','grin','grind','grip','grit','groom','group','grout','grow','growl',
+  'grown','guava','guess','guest','guild','gulch','gulf','gull','guru','gush','gust','guy','gym','gyro','hack','hail',
+  'hair','hake','hale','half','hall','halt','halve','ham','handy','hang','happy','hardy','hare','hark','hash','hasp',
+  'haste','hat','haul','haunt','have','hawk','hay','haze','hazy','head','heal','hear','heard','heart','heat','heavy',
+  'hedge','heed','heft','hefty','heir','helix','hello','helm','help','hemp','hen','hence','herd','here','hero','high',
+  'hike','hill','hind','hinge','hint','hip','his','hit','hive','hobby','hoe','hoist','hole','holly','home','honey',
+  'honk','honor','hood','hook','hoop','hoot','hope','horn','horse','host','hot','hotel','hound','house','hover','howl',
+  'hue','hug','huge','human','humid','humor','hunk','hunt','hurry','husky','ice','icing','icon','ideal','idle','idol',
+  'image','imply','index','info','ingot','ink','inky','inn','inner','input','inter','intro','ion','iris','iron','irony',
+  'isle','issue','item','ivory','jack','jade','jam','jay','jazz','jeans','jelly','jest','jet','jewel','jig','job',
+  'jog','joint','joist','joke','joy','judge','jug','juicy','jump','june','juror','just','jut','kale','karma','kayak',
+  'kebab','keen','keep','keg','kelp','key','khaki','kick','kiln','kilo','kilt','king','kiosk','kit','kitty','kiwi',
+  'knack','knave','knee','kneel','knelt','knit','knob','knock','knot','know','known','kudos','label','labor','lace','lad',
+  'laden','lady','lair','lake','lamb','lance','land','lane','lap','lapse','larch','lard','lark','laser','lasso','latch',
+  'late','later','latin','latte','laud','laugh','law','lawn','lay','lazy','lead','leaf','leak','leaky','lean','leapt',
+  'learn','lease','leash','leave','ledge','lee','left','leg','legal','lemur','lend','lens','lent','let','level','lever',
+  'life','lift','light','lilac','lilt','lily','lime','limit','line','linen','link','lion','lip','list','lit','live',
+  'liven','liver','llama','loaf','loam','loan','lobby','local','lock','locus','loft','lofty','log','logo','lone','long',
+  'loom','loop','loose','loot','lore','lose','loss','lot','lotion','lotus','love','low','lower','loyal','luck','lucky',
+  'lull','lump','lumpy','lunar','lunge','lupus','lush','lux','lynx','lyric','macaw','madam','made','magic','maid','mail',
+  'main','major','make','maker','mall','malt','mama','mango','manor','maple','march','mark','marry','marsh','mash','mask',
+  'mason','mass','mat','match','mate','max','maxim','may','mayor','maze','mead','mean','meant','meat','meaty','media',
+  'medic','meet','melt','memo','men','menu','mercy','merge','merry','mesa','mesh','metal','metro','mice','micro','midst',
+  'might','mild','milk','milky','mill','mime','mince','mind','mine','mini','mink','minor','minus','mirth','miss','misty',
+  'mite','mitt','mix','mixer','mocha','mod','mode','model','modem','molar','mold','mole','mom','monk','month','mood',
+  'moon','moor','moose','moral','more','morn','mossy','most','motif','motor','mound','mount','mourn','mouth','move','moved',
+  'movie','mow','much','muff','mug','muggy','mulch','mull','multi','munch','muse','music','musk','musty','mute','myth',
+  'nail','naive','name','named','nap','naval','navy','neat','neck','need','neon','nerve','nest','net','new','newly',
+  'news','nib','nice','niche','niece','night','nine','ninth','noble','node','noise','nomad','none','nook','norm','north',
+  'nose','note','noun','nova','now','nudge','null','nurse','nutty','nylon','oak','oasis','oath','obey','occur','ocean',
+  'octal','octet','offer','often','ohm','oily','okay','old','olive','omega','omen','once','one','onion','only','onto',
+  'onyx','opal','opera','opt','optic','orb','orbit','orca','ore','organ','other','otter','ounce','our','out','oval',
+  'oven','over','own','owner','oxide','ozone','pack','pact','pad','page','paid','pail','pair','pal','pale','pan',
+  'panda','pane','panel','pants','papa','paper','park','part','party','past','pasta','paste','patch','path','patio','pause',
+  'pawn','pay','pea','peach','peak','peal','pearl','peat','pecan','peek','peel','peer','pen','peony','per','perch',
+  'perk','perky','perm','peso','pet','petal','petty','phone','photo','piano','picky','pie','piece','pig','pike','pile',
+  'pilot','pin','pinch','pine','pink','pint','pipe','pitch','pivot','pixel','pizza','place','plaid','plan','plane','plank',
+  'plant','play','plaza','plead','plied','plot','plow','plug','plum','plumb','plume','plunk','plus','plush','poet','point',
+  'poise','polar','pole','poll','pond','pony','pool','pop','porch','pore','pork','pose','posh','post','pouch','pound',
+  'pour','prawn','pray','press','price','prime','print','prior','prize','pro','probe','prop','prose','proud','prove','pub',
+  'pull','pulse','pump','punch','pup','puppy','pure','purge','purse','push','pushy','put','quail','quake','quart','queen',
+  'query','quest','quick','quiet','quill','quirk','quit','quite','quote','rack','radar','radio','rag','raid','rail','rainy',
+  'raise','rake','rally','ranch','range','rank','rare','rate','ratio','raven','raw','ray','reach','react','read','ready',
+  'realm','ream','reap','rebel','red','reed','reel','refer','refit','rehab','reign','rein','relax','relic','remit','renew',
+  'reply','rerun','reset','rest','retro','retry','reuse','revue','rhyme','rib','rich','rid','ride','ridge','rigid','ring',
+  'rinse','ripe','ripen','rise','risk','risky','rival','rivet','road','roam','roast','robe','robin','rock','rocky','rode',
+  'role','roof','rook','room','roost','root','rope','rosin','rosy','rotor','rouge','rouse','route','rover','royal','ruby',
+  'rug','rule','ruler','rum','run','rune','rural','rush','rusty','safe','saga','said','sail','saint','salad','sale',
+  'sally','salsa','salt','salty','salve','same','sand','sandy','sang','sank','sap','sat','sate','satin','sauce','sauna',
+  'saute','save','savoy','savvy','saw','say','scald','scale','scaly','scan','scare','scarf','scent','scone','scoop','score',
+  'scour','scout','scrap','scrub','scuba','seal','seam','sear','seat','see','seed','seek','seen','seer','self','send',
+  'sense','serve','seven','shack','shade','shaft','shaky','shale','shall','shape','shard','share','sharp','shave','shawl','she',
+  'shear','shed','sheen','sheer','sheet','sheik','shell','shift','shine','ship','shire','shirt','shoal','shoe','shone','shook',
+  'shop','shore','short','shout','show','shown','shut','side','sieve','sift','sigma','sign','silk','sill','silly','silo',
+  'since','sink','sip','sir','sit','site','six','sixty','size','skate','skier','skiff','skill','skim','skin','skip',
+  'skirt','skulk','skull','skunk','slab','slack','slant','sleep','slept','slice','slide','sling','slink','slope','slow','slung',
+  'slush','small','smart','smash','smelt','smile','smith','smoke','snack','snail','snake','snow','snowy','snug','soap','soapy',
+  'soar','sock','soda','sofa','soft','sold','sole','solid','solve','son','sonar','sonic','soon','sorry','soul','sound',
+  'soup','sour','sow','space','spade','spar','spare','spark','speak','spear','speck','speed','spelt','spend','spent','spicy',
+  'spied','spike','spin','spine','spiny','split','spoke','spool','spoon','sport','spot','spout','spun','stack','staff','stain',
+  'stair','stake','stall','stamp','stand','stare','start','stash','state','steak','steam','steel','steer','stem','step','stern',
+  'stick','still','sting','stomp','stone','stony','stop','store','stork','story','stove','straw','stuck','stuff','style','such',
+  'sugar','suit','suite','sunny','super','sure','surge','sushi','sweep','sweet','swept','swift','swim','swirl','swish','swiss',
+  'swung','syrup','tab','tabby','tack','taco','tact','tail','take','taken','tale','talk','tall','tame','tan','tang',
+  'tango','tank','tap','tape','tapir','tart','task','tasty','taxi','tea','teal','team','tear','tech','tee','teen',
+  'teeth','temp','tempo','ten','tenor','tense','tent','tenth','terra','test','text','that','thaw','their','theme','then',
+  'there','they','thick','thin','thing','third','thorn','three','thumb','thump','thus','tick','tidal','tide','tie','tied',
+  'tier','tiger','tile','till','tilt','timed','timer','timid','tinge','tint','tiny','tire','tired','titan','title','toast',
+  'today','toe','token','told','toll','tone','tonic','too','took','toot','tooth','top','topic','torch','tore','torso',
+  'tort','toss','totem','touch','tough','tour','towel','tower','town','trace','track','tract','trail','train','trait','tray',
+  'tread','treat','tree','trend','trial','tribe','tried','trill','trim','troop','trot','trout','trove','truly','trump','trunk',
+  'truth','try','tub','tube','tuck','tuft','tulip','tuna','tune','turbo','turn','tusk','tutor','tweet','twice','twig',
+  'twine','twirl','twist','type','typed','ultra','uncle','under','unify','union','unity','untie','until','upper','upset','urban',
+  'urchin','usage','use','used','using','usual','valid','value','valve','van','vapor','vary','vase','vast','vault','vegan',
+  'veil','vent','venue','verb','vest','vet','video','vigor','villa','vine','vinyl','viper','visa','vista','vivid','vocal',
+  'vogue','void','voila','volt','vote','vow','vowel','wade','waft','wag','wage','waist','wait','wake','wall','waltz',
+  'wand','want','ware','warm','warn','wash','wasp','watch','watt','wave','waver','wax','waxy','way','weak','weave',
+  'web','wed','week','weigh','weld','went','wept','were','west','whale','wharf','what','wheel','when','where','while',
+  'whirl','whisk','who','whole','whose','why','wide','widen','wider','wield','wife','wig','will','win','winch','windy',
+  'wine','wing','wink','wire','wise','wish','with','witty','wok','wolf','woman','won','wood','wool','word','wordy',
+  'world','worth','would','wow','wrap','wrest','wrist','write','wrote','yacht','yam','yank','yard','year','yearn','yeast',
+  'yet','yield','yin','you','young','your','youth','zap','zeal','zebra','zest','zesty','zinc','zippy','zone','zoo'
+];
+
+if (typeof module !== 'undefined') module.exports = { DICE_WORDS };
+</script>
+<script>
+'use strict';
+
+// Cryptographically secure password/passphrase generator & honest entropy estimator.
+// Uses Web Crypto getRandomValues with rejection sampling (zero modulo bias, no Math.random).
+const Forge = (() => {
+  const UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const LOWER = 'abcdefghijklmnopqrstuvwxyz';
+  const DIGITS = '0123456789';
+  const SYMBOLS = '!@#$%^&*()-_=+[]{}|;:,.<>?/~';
+  const AMBIGUOUS = new Set(['0', 'O', 'o', '1', 'l', 'I', '|']);
+
+  const ATTACKERS = Object.freeze({
+    online: 100,        // Rate-limited online login attempts / sec
+    slow: 1e4,          // Slow memory-hard hash (Argon2id / bcrypt) / sec
+    fast: 1e11          // Fast offline GPU cluster (MD5 / SHA-256) / sec
+  });
+
+  const COMMON_WEAK = new Set([
+    'password', 'password1', 'password123', 'passw0rd', '123456', '1234567', '12345678',
+    '123456789', '1234567890', 'qwerty', 'qwertyuiop', 'qwerty123', 'abc123', 'abcdef',
+    'letmein', 'welcome', 'admin', 'admin123', 'root', 'toor', 'iloveyou', 'dragon',
+    'monkey', 'master', 'sunshine', 'football', 'princess', 'shadow', 'baseball', 'superman',
+    'michael', 'ashley', 'bailey', 'trustno1', 'starwars', 'batman', 'charlie', 'donald',
+    'harley', 'ranger', 'killer', 'pepper', 'ginger', 'secret', 'login', 'access', 'test',
+    'test123', 'demo', 'guest', 'changeme', 'p@ssword', 'p@ssw0rd', 'asdfgh', 'zxcvbn'
+  ]);
+
+  const KEYBOARD_ROWS = [
+    '1234567890-=',
+    'qwertyuiop[]',
+    'asdfghjkl;\'',
+    'zxcvbnm,./',
+    '!@#$%^&*()_+',
+    'qazwsxedcrfvtgbyhnujmikolp'
+  ];
+
+  function getCrypto() {
+    const c = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (!c || typeof c.getRandomValues !== 'function') {
+      throw Error('Web Crypto API unavailable');
+    }
+    return c;
+  }
+
+  // Rejection sampling removes modulo bias completely.
+  function cryptoRandomInt(max) {
+    if (!Number.isInteger(max) || max <= 0 || max > 0x100000000) {
+      throw RangeError('Upper bound must be an integer in [1, 2^32]');
+    }
+    if (max === 1) return 0;
+    const c = getCrypto();
+    const limit = 0x100000000 - (0x100000000 % max);
+    const buf = new Uint32Array(1);
+    let value;
+    do {
+      c.getRandomValues(buf);
+      value = buf[0];
+    } while (value >= limit);
+    return value % max;
+  }
+
+  function shuffle(items) {
+    for (let i = items.length - 1; i > 0; i--) {
+      const j = cryptoRandomInt(i + 1);
+      const tmp = items[i];
+      items[i] = items[j];
+      items[j] = tmp;
+    }
+    return items;
+  }
+
+  function filterChars(set, excludeAmbiguous) {
+    if (!excludeAmbiguous) return set;
+    let out = '';
+    for (const ch of set) {
+      if (!AMBIGUOUS.has(ch)) out += ch;
+    }
+    return out;
+  }
+
+  function getCharPools(opts) {
+    const ex = !!opts.excludeAmbiguous;
+    const pools = [];
+    if (opts.upper) pools.push(filterChars(UPPER, ex));
+    if (opts.lower) pools.push(filterChars(LOWER, ex));
+    if (opts.digits) pools.push(filterChars(DIGITS, ex));
+    if (opts.symbols) pools.push(filterChars(SYMBOLS, ex));
+    return pools.filter(p => p.length > 0);
+  }
+
+  function bigPow(base, exp) {
+    return BigInt(base) ** BigInt(exp);
+  }
+
+  function bigLog2(n) {
+    if (n <= 0n) return 0;
+    const hex = n.toString(16);
+    const bits = (hex.length - 1) * 4 + (32 - Math.clz32(parseInt(hex[0], 16)));
+    if (bits <= 53) return Math.log2(Number(n));
+    const shift = BigInt(bits - 53);
+    const top = Number(n >> shift);
+    return Math.log2(top) + (bits - 53);
+  }
+
+  // Exact entropy via inclusion-exclusion when each selected class must appear at least once.
+  function exactPasswordEntropy(length, poolSizes) {
+    const k = poolSizes.length;
+    if (!k || length <= 0) return 0;
+    const totalPool = poolSizes.reduce((a, b) => a + b, 0);
+    if (length < k) return length * Math.log2(totalPool);
+    let validCount = 0n;
+    const subsets = 1 << k;
+    for (let mask = 0; mask < subsets; mask++) {
+      let pop = 0;
+      let sum = 0;
+      for (let i = 0; i < k; i++) {
+        if (mask & (1 << i)) pop++;
+        else sum += poolSizes[i];
+      }
+      const term = bigPow(sum, length);
+      if (pop % 2 === 0) validCount += term;
+      else validCount -= term;
+    }
+    return bigLog2(validCount);
+  }
+
+  function sanitizePasswordOpts(raw = {}) {
+    const length = Math.max(8, Math.min(64, Math.round(Number(raw.length) || 20)));
+    const opts = {
+      length,
+      upper: raw.upper !== false,
+      lower: raw.lower !== false,
+      digits: raw.digits !== false,
+      symbols: raw.symbols !== false,
+      excludeAmbiguous: !!raw.excludeAmbiguous,
+      groupBy4: !!raw.groupBy4
+    };
+    if (!opts.upper && !opts.lower && !opts.digits && !opts.symbols) opts.lower = true;
+    return opts;
+  }
+
+  function generatePassword(rawOpts) {
+    const opts = sanitizePasswordOpts(rawOpts);
+    const pools = getCharPools(opts);
+    const combined = pools.join('');
+    const chars = [];
+    // Guarantee at least one character from every selected pool.
+    for (const pool of pools) {
+      if (chars.length < opts.length) {
+        chars.push(pool[cryptoRandomInt(pool.length)]);
+      }
+    }
+    while (chars.length < opts.length) {
+      chars.push(combined[cryptoRandomInt(combined.length)]);
+    }
+    shuffle(chars);
+    let raw = chars.join('');
+    let display = raw;
+    if (opts.groupBy4) {
+      const groups = [];
+      for (let i = 0; i < raw.length; i += 4) groups.push(raw.slice(i, i + 4));
+      display = groups.join('-');
+    }
+    const poolSizes = pools.map(p => p.length);
+    const entropy = exactPasswordEntropy(opts.length, poolSizes);
+    return {
+      value: display,
+      raw,
+      length: opts.length,
+      poolSize: combined.length,
+      entropy,
+      tier: strengthTier(entropy),
+      crackTimes: crackTimesForEntropy(entropy),
+      mode: 'password'
+    };
+  }
+
+  function getUniqueWordlist(rawWords) {
+    const seen = new Set();
+    const list = [];
+    for (const w of rawWords || []) {
+      const clean = String(w || '').trim().toLowerCase();
+      if (clean && !seen.has(clean)) {
+        seen.add(clean);
+        list.push(clean);
+      }
+    }
+    return list;
+  }
+
+  const WORD_LIST = typeof DICE_WORDS !== 'undefined' ? getUniqueWordlist(DICE_WORDS) : [];
+  const WORD_SET = new Set(WORD_LIST);
+
+  function sanitizePassphraseOpts(raw = {}) {
+    const words = Math.max(3, Math.min(16, Math.round(Number(raw.words) || 6)));
+    const allowedSep = ['-', '.', '_', ' ', ''];
+    const separator = allowedSep.includes(raw.separator) ? raw.separator : '-';
+    return {
+      words,
+      separator,
+      capitalize: raw.capitalize !== false,
+      includeDigit: raw.includeDigit !== false
+    };
+  }
+
+  function generatePassphrase(rawOpts, customList) {
+    const list = customList && customList.length ? customList : WORD_LIST;
+    if (!list.length) throw Error('Wordlist is empty');
+    const opts = sanitizePassphraseOpts(rawOpts);
+    const chosen = [];
+    const diceRolls = [];
+    for (let i = 0; i < opts.words; i++) {
+      const idx = cryptoRandomInt(list.length);
+      let word = list[idx];
+      if (opts.capitalize) word = word[0].toUpperCase() + word.slice(1);
+      chosen.push(word);
+      // Express index in base-6 dice notation when wordlist is 1,296 (6^4).
+      if (list.length === 1296) {
+        let n = idx;
+        const d = [0, 0, 0, 0];
+        for (let k = 3; k >= 0; k--) {
+          d[k] = (n % 6) + 1;
+          n = Math.floor(n / 6);
+        }
+        diceRolls.push(d.join(''));
+      }
+    }
+    if (opts.includeDigit) {
+      const pos = cryptoRandomInt(chosen.length);
+      const digit = cryptoRandomInt(10);
+      chosen[pos] = chosen[pos] + String(digit);
+    }
+    const value = chosen.join(opts.separator);
+    const perWordBits = Math.log2(list.length);
+    // Conservative honest entropy: deterministic Capitalize & separator add 0 bits.
+    // Random digit placement across N words adds log2(N * 10) bits.
+    const entropy = opts.words * perWordBits + (opts.includeDigit ? Math.log2(opts.words * 10) : 0);
+    return {
+      value,
+      raw: value,
+      wordCount: opts.words,
+      wordlistSize: list.length,
+      perWordBits,
+      diceRolls,
+      entropy,
+      tier: strengthTier(entropy),
+      crackTimes: crackTimesForEntropy(entropy),
+      mode: 'passphrase'
+    };
+  }
+
+  function strengthTier(entropy) {
+    if (entropy <= 0) return { level: 0, key: 'strengthEmpty' };
+    if (entropy < 36) return { level: 1, key: 'strengthVeryWeak' };
+    if (entropy < 60) return { level: 2, key: 'strengthWeak' };
+    if (entropy < 80) return { level: 3, key: 'strengthGood' };
+    if (entropy < 120) return { level: 4, key: 'strengthStrong' };
+    return { level: 5, key: 'strengthVeryStrong' };
+  }
+
+  // Average guesses to crack = 0.5 * 2^H => log10(seconds) = (H - 1)*log10(2) - log10(rate)
+  function crackTimeInfo(entropyBits, rate) {
+    if (!Number.isFinite(entropyBits) || entropyBits <= 0) return { key: 'timeInstant', n: null };
+    const log10Seconds = (entropyBits - 1) * Math.LOG10E * Math.LN2 - Math.log10(rate);
+    if (log10Seconds < -1) return { key: 'timeInstant', n: null };
+    const sec = log10Seconds > 20 ? Infinity : Math.pow(10, log10Seconds);
+    if (sec < 1) return { key: 'timeLessSec', n: null };
+    if (sec < 60) return { key: 'timeSeconds', n: Math.round(sec) };
+    const min = sec / 60;
+    if (min < 60) return { key: 'timeMinutes', n: Math.round(min) };
+    const hr = min / 60;
+    if (hr < 24) return { key: 'timeHours', n: Math.round(hr) };
+    const days = hr / 24;
+    if (days < 30.5) return { key: 'timeDays', n: Math.round(days) };
+    const months = days / 30.44;
+    if (months < 12) return { key: 'timeMonths', n: Math.round(months) };
+    const log10Years = log10Seconds - Math.log10(31557600);
+    if (log10Years < 3) return { key: 'timeYears', n: Math.round(Math.pow(10, log10Years)) };
+    if (log10Years < 6) return { key: 'timeThousandYears', n: Math.round(Math.pow(10, log10Years - 3)) };
+    if (log10Years < 9) return { key: 'timeMillionYears', n: Math.round(Math.pow(10, log10Years - 6)) };
+    if (log10Years < 12) return { key: 'timeBillionYears', n: Math.round(Math.pow(10, log10Years - 9)) };
+    if (log10Years < 15) return { key: 'timeTrillionYears', n: Math.round(Math.pow(10, log10Years - 12)) };
+    return { key: 'timeUniverse', n: null };
+  }
+
+  function crackTimesForEntropy(entropy) {
+    return {
+      online: crackTimeInfo(entropy, ATTACKERS.online),
+      slow: crackTimeInfo(entropy, ATTACKERS.slow),
+      fast: crackTimeInfo(entropy, ATTACKERS.fast)
+    };
+  }
+
+  function hasSequence(str) {
+    const low = str.toLowerCase();
+    let runAsc = 1;
+    let runDesc = 1;
+    for (let i = 1; i < low.length; i++) {
+      const a = low.charCodeAt(i - 1);
+      const b = low.charCodeAt(i);
+      const isAlphaNum = (a >= 97 && a <= 122 && b >= 97 && b <= 122) ||
+        (a >= 48 && a <= 57 && b >= 48 && b <= 57);
+      if (isAlphaNum && b === a + 1) {
+        runAsc++;
+        runDesc = 1;
+      } else if (isAlphaNum && b === a - 1) {
+        runDesc++;
+        runAsc = 1;
+      } else {
+        runAsc = 1;
+        runDesc = 1;
+      }
+      if (runAsc >= 4 || runDesc >= 4) return true;
+    }
+    return false;
+  }
+
+  function hasKeyboardWalk(str) {
+    const low = str.toLowerCase();
+    for (const row of KEYBOARD_ROWS) {
+      const rev = row.split('').reverse().join('');
+      for (let i = 0; i <= row.length - 4; i++) {
+        if (low.includes(row.slice(i, i + 4)) || low.includes(rev.slice(i, i + 4))) {
+          return true;
+        }
+      }
+    }
+    return false;
+  }
+
+  function hasRepeats(str) {
+    if (/(.)\1{2,}/.test(str)) return true;
+    if (/(.{2,6})\1+/.test(str)) return true;
+    return false;
+  }
+
+  function hasDateOrYear(str) {
+    return /(?:19|20)\d{2}/.test(str);
+  }
+
+  // Honest local heuristic strength estimator for user-typed passwords.
+  function analyzePassword(input, customWordSet) {
+    const text = String(input || '');
+    const length = Array.from(text).length;
+    if (!length) {
+      return {
+        length: 0,
+        poolSize: 0,
+        entropy: 0,
+        tier: strengthTier(0),
+        crackTimes: crackTimesForEntropy(0),
+        flags: [],
+        classes: { upper: false, lower: false, digits: false, symbols: false }
+      };
+    }
+
+    const classes = {
+      lower: /[a-z]/.test(text),
+      upper: /[A-Z]/.test(text),
+      digits: /[0-9]/.test(text),
+      symbols: /[^A-Za-z0-9]/.test(text)
+    };
+    const hasNonAscii = /[^\x20-\x7E]/.test(text);
+    let poolSize = 0;
+    if (classes.lower) poolSize += 26;
+    if (classes.upper) poolSize += 26;
+    if (classes.digits) poolSize += 10;
+    if (classes.symbols) poolSize += hasNonAscii ? 64 : 32;
+    if (!poolSize) poolSize = 26;
+
+    const flags = [];
+    const low = text.toLowerCase();
+    const compact = low.replace(/[\s\-_.]+/g, '');
+    const wordSet = customWordSet || WORD_SET;
+
+    // Check if it looks like a multi-word passphrase
+    const tokens = low.split(/[\s\-_.]+/).filter(Boolean);
+    const knownWords = tokens.filter(t => {
+      const stripped = t.replace(/^\d+|\d+$/g, '');
+      return stripped.length >= 3 && wordSet.has(stripped);
+    });
+
+    let entropy;
+    if (tokens.length >= 3 && knownWords.length >= Math.ceil(tokens.length * 0.6)) {
+      // Estimate conservatively as Diceware + small unknown bonus for non-wordlist tokens
+      const unknown = tokens.length - knownWords.length;
+      entropy = knownWords.length * Math.log2(Math.max(wordSet.size, 1024)) + unknown * 8;
+      if (/\d/.test(text)) entropy += 3.3;
+    } else {
+      // Character-pool entropy discounted by unique character ratio
+      const uniqueCount = new Set(Array.from(text)).size;
+      const diversity = Math.min(1, uniqueCount / Math.min(length, 16) * 0.9 + 0.1);
+      entropy = length * Math.log2(poolSize) * (length <= 12 ? 1 : 0.85 + 0.15 * diversity);
+    }
+
+    if (COMMON_WEAK.has(compact) || COMMON_WEAK.has(low.replace(/\d+$/, ''))) {
+      entropy = Math.min(entropy, 14);
+      flags.push('flagCommon');
+    } else {
+      for (const bad of ['password', 'qwerty', '123456', 'admin', 'letmein', 'welcome', 'iloveyou']) {
+        if (low.includes(bad)) {
+          entropy = Math.max(8, entropy - 20);
+          flags.push('flagCommon');
+          break;
+        }
+      }
+    }
+
+    if (hasRepeats(text)) {
+      entropy *= 0.65;
+      flags.push('flagRepeat');
+    }
+    if (hasSequence(text)) {
+      entropy = Math.max(6, entropy - 14);
+      flags.push('flagSequence');
+    }
+    if (hasKeyboardWalk(text)) {
+      entropy = Math.max(6, entropy - 16);
+      flags.push('flagKeyboard');
+    }
+    if (hasDateOrYear(text)) {
+      entropy = Math.max(6, entropy - 10);
+      flags.push('flagDate');
+    }
+    if (length < 12) {
+      flags.push('flagShort');
+    }
+    if (tokens.length < 3 && knownWords.length === 1 && length <= 14) {
+      entropy = Math.max(8, entropy - 12);
+    }
+
+    entropy = Math.max(0, Math.min(256, entropy));
+    return {
+      length,
+      poolSize,
+      entropy,
+      tier: strengthTier(entropy),
+      crackTimes: crackTimesForEntropy(entropy),
+      flags: [...new Set(flags)],
+      classes
+    };
+  }
+
+  function classifyChar(ch) {
+    if (ch >= '0' && ch <= '9') return 'digit';
+    if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z')) return 'letter';
+    return 'symbol';
+  }
+
+  return {
+    UPPER,
+    LOWER,
+    DIGITS,
+    SYMBOLS,
+    AMBIGUOUS,
+    ATTACKERS,
+    WORD_LIST,
+    cryptoRandomInt,
+    sanitizePasswordOpts,
+    sanitizePassphraseOpts,
+    getCharPools,
+    exactPasswordEntropy,
+    generatePassword,
+    generatePassphrase,
+    strengthTier,
+    crackTimeInfo,
+    crackTimesForEntropy,
+    analyzePassword,
+    classifyChar
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = Forge;
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const langStorageKey = 'pass-forge.language';
+const prefsStorageKey = 'pass-forge.prefs';
+const MAX_HISTORY = 10;
+
+const language = el('language');
+const dialog = document.querySelector('dialog');
+const toast = el('toast');
+let toastTimer = 0;
+
+function showToast(message, durationMs = 1800) {
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  toast.textContent = String(message ?? '');
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(() => {
+    toast.classList.remove('show');
+    if (typeof toast.hidePopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    }
+  }, durationMs);
+}
+
+const DEFAULT_PREFS = {
+  mode: 'password',
+  pw: {
+    length: 20,
+    upper: true,
+    lower: true,
+    digits: true,
+    symbols: true,
+    excludeAmbiguous: false,
+    groupBy4: false
+  },
+  pp: {
+    words: 6,
+    separator: '-',
+    capitalize: true,
+    includeDigit: true
+  }
+};
+
+function normalizePrefs(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const mode = ['password', 'passphrase', 'check'].includes(obj.mode) ? obj.mode : 'password';
+  return {
+    mode,
+    pw: Forge.sanitizePasswordOpts(obj.pw),
+    pp: Forge.sanitizePassphraseOpts(obj.pp)
+  };
+}
+
+function loadPrefs() {
+  let saved = null;
+  try {
+    const raw = localStorage.getItem(prefsStorageKey);
+    if (raw) saved = JSON.parse(raw);
+  } catch {
+    saved = null;
+  }
+  const prefs = normalizePrefs(saved);
+
+  // Apply non-sensitive URL presets when provided (never reads/writes passwords).
+  const q = new URLSearchParams(location.search);
+  const qMode = q.get('mode');
+  if (qMode === 'password' || qMode === 'passphrase' || qMode === 'check') prefs.mode = qMode;
+  if (q.has('len')) prefs.pw.length = Number(q.get('len'));
+  if (q.has('u')) prefs.pw.upper = q.get('u') === '1';
+  if (q.has('l')) prefs.pw.lower = q.get('l') === '1';
+  if (q.has('d')) prefs.pw.digits = q.get('d') === '1';
+  if (q.has('s')) prefs.pw.symbols = q.get('s') === '1';
+  if (q.has('na')) prefs.pw.excludeAmbiguous = q.get('na') === '1';
+  if (q.has('g4')) prefs.pw.groupBy4 = q.get('g4') === '1';
+  if (q.has('words')) prefs.pp.words = Number(q.get('words'));
+  if (q.has('sep')) {
+    const sep = q.get('sep');
+    prefs.pp.separator = sep === 'space' ? ' ' : sep === 'none' ? '' : sep;
+  }
+  if (q.has('cap')) prefs.pp.capitalize = q.get('cap') === '1';
+  if (q.has('digit')) prefs.pp.includeDigit = q.get('digit') === '1';
+  return normalizePrefs(prefs);
+}
+
+function savePrefs() {
+  try {
+    localStorage.setItem(prefsStorageKey, JSON.stringify({
+      mode: prefs.mode === 'check' ? lastGenMode : prefs.mode,
+      pw: prefs.pw,
+      pp: prefs.pp
+    }));
+  } catch {}
+}
+
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+try { choice ||= matchLanguage(localStorage.getItem(langStorageKey)); } catch {}
+
+let currentLang = 'en';
+let prefs = loadPrefs();
+let lastGenMode = prefs.mode === 'passphrase' ? 'passphrase' : 'password';
+let currentResult = null;
+let sessionHistory = []; // RAM only — never persisted to disk
+let cryptoError = false;
+let copyIconTimer = 0;
+
+const versionText = RELEASE + ' · Beta';
+el('version').textContent = versionText;
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name, code));
+
+function tObj() {
+  return messages[currentLang] || messages.en;
+}
+
+function fmt(template, vars) {
+  let s = String(template || '');
+  for (const [k, v] of Object.entries(vars || {})) {
+    s = s.replaceAll('{' + k + '}', String(v));
+  }
+  return s;
+}
+
+function formatCrack(info) {
+  const t = tObj();
+  const tpl = t[info.key] || info.key;
+  return info.n === null ? tpl : fmt(tpl, { n: info.n.toLocaleString(currentLang) });
+}
+
+function renderColoredValue(node, text, isPhrase) {
+  node.replaceChildren();
+  node.classList.remove('is-empty');
+  node.classList.toggle('is-phrase', !!isPhrase);
+  if (!text) {
+    node.classList.add('is-empty');
+    node.textContent = tObj().checkEmpty;
+    return;
+  }
+  const frag = document.createDocumentFragment();
+  for (const ch of Array.from(text)) {
+    const span = document.createElement('span');
+    span.className = 'ch-' + Forge.classifyChar(ch);
+    span.textContent = ch;
+    frag.append(span);
+  }
+  node.append(frag);
+}
+
+function renderAnalysis(result) {
+  const t = tObj();
+  const meterRow = document.querySelector('.meter-row');
+  meterRow.dataset.level = String(result.tier.level);
+  el('strengthLabel').textContent = t[result.tier.key] || '';
+  el('entropyValue').textContent = result.entropy.toFixed(1);
+  el('timeOnline').textContent = formatCrack(result.crackTimes.online);
+  el('timeSlow').textContent = formatCrack(result.crackTimes.slow);
+  el('timeFast').textContent = formatCrack(result.crackTimes.fast);
+}
+
+function renderCheckFlags(flags) {
+  const list = el('checkFlags');
+  const t = tObj();
+  list.replaceChildren();
+  const text = el('checkInput').value;
+  if (!text) return;
+  if (!flags.length) {
+    const li = document.createElement('li');
+    li.className = 'is-good';
+    li.textContent = t.flagNone;
+    list.append(li);
+    return;
+  }
+  for (const key of flags) {
+    const li = document.createElement('li');
+    li.className = 'is-warn';
+    li.textContent = t[key] || key;
+    list.append(li);
+  }
+}
+
+function renderHistory() {
+  const t = tObj();
+  el('historyCount').textContent = String(sessionHistory.length);
+  const list = el('historyList');
+  list.replaceChildren();
+  if (!sessionHistory.length) {
+    const li = document.createElement('li');
+    li.className = 'history-empty';
+    li.textContent = t.historyEmpty;
+    list.append(li);
+    el('clearHistory').disabled = true;
+    return;
+  }
+  el('clearHistory').disabled = false;
+  for (const item of sessionHistory) {
+    const li = document.createElement('li');
+    const meta = document.createElement('div');
+    meta.className = 'history-meta';
+    const code = document.createElement('code');
+    code.dir = 'ltr';
+    code.textContent = item.value;
+    const sub = document.createElement('small');
+    const unit = item.mode === 'passphrase'
+      ? fmt(t.historyWords, { n: item.count })
+      : fmt(t.historyChars, { n: item.count });
+    sub.textContent = `${unit} · ${item.entropy.toFixed(1)} ${t.bits}`;
+    meta.append(code, sub);
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-secondary btn-small';
+    btn.textContent = t.copy;
+    btn.onclick = () => copyText(item.value);
+    li.append(meta, btn);
+    list.append(li);
+  }
+}
+
+function pushHistory(result) {
+  if (!result || !result.value) return;
+  if (sessionHistory[0]?.value === result.value) return;
+  sessionHistory = sessionHistory.filter(item => item.value !== result.value);
+  sessionHistory.unshift({
+    value: result.value,
+    mode: result.mode,
+    count: result.mode === 'passphrase' ? result.wordCount : result.length,
+    entropy: result.entropy
+  });
+  if (sessionHistory.length > MAX_HISTORY) sessionHistory.length = MAX_HISTORY;
+  renderHistory();
+}
+
+function syncControlsFromPrefs() {
+  const modeMap = {
+    password: ['tabPassword', 'panelPassword'],
+    passphrase: ['tabPassphrase', 'panelPassphrase'],
+    check: ['tabCheck', 'panelCheck']
+  };
+  for (const [m, [tabId, panelId]] of Object.entries(modeMap)) {
+    const active = prefs.mode === m;
+    el(tabId).setAttribute('aria-selected', String(active));
+    el(panelId).hidden = !active;
+  }
+
+  el('pwLen').value = String(prefs.pw.length);
+  el('pwLenOut').textContent = String(prefs.pw.length);
+  el('optUpper').checked = prefs.pw.upper;
+  el('optLower').checked = prefs.pw.lower;
+  el('optDigits').checked = prefs.pw.digits;
+  el('optSymbols').checked = prefs.pw.symbols;
+  el('optNoAmbig').checked = prefs.pw.excludeAmbiguous;
+  el('optGroup4').checked = prefs.pw.groupBy4;
+
+  el('ppWords').value = String(prefs.pp.words);
+  el('ppWordsOut').textContent = String(prefs.pp.words);
+  el('optCap').checked = prefs.pp.capitalize;
+  el('optDigit').checked = prefs.pp.includeDigit;
+  for (const btn of document.querySelectorAll('#sepGroup .sep-btn')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.sep === prefs.pp.separator));
+  }
+}
+
+function renderActiveView() {
+  const t = tObj();
+  if (cryptoError) {
+    el('output').classList.add('is-empty');
+    el('output').textContent = t.cryptoUnavailable;
+    el('copyBtn').disabled = true;
+    return;
+  }
+  if (prefs.mode === 'check') {
+    const text = el('checkInput').value;
+    const analysis = Forge.analyzePassword(text);
+    el('output').classList.toggle('is-empty', !text);
+    el('output').classList.remove('is-phrase');
+    el('output').textContent = text ? '•'.repeat(Math.min(analysis.length, 32)) : t.checkEmpty;
+    if (text && el('checkToggle').getAttribute('aria-pressed') === 'true') {
+      renderColoredValue(el('output'), text, false);
+    }
+    el('copyBtn').disabled = !text;
+    renderAnalysis(analysis);
+    renderCheckFlags(analysis.flags);
+    return;
+  }
+  if (!currentResult) return;
+  renderColoredValue(el('output'), currentResult.value, currentResult.mode === 'passphrase');
+  el('copyBtn').disabled = false;
+  renderAnalysis(currentResult);
+}
+
+function generateCurrent() {
+  if (prefs.mode === 'check') return renderActiveView();
+  try {
+    cryptoError = false;
+    lastGenMode = prefs.mode;
+    currentResult = prefs.mode === 'passphrase'
+      ? Forge.generatePassphrase(prefs.pp)
+      : Forge.generatePassword(prefs.pw);
+    pushHistory(currentResult);
+    renderActiveView();
+  } catch {
+    cryptoError = true;
+    renderActiveView();
+  }
+}
+
+async function copyText(text, isPrimary = false) {
+  if (!text) return;
+  const t = tObj();
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {
+      ok = false;
+    }
+  }
+  if (ok) {
+    showToast(t.copied);
+    if (isPrimary) {
+      const label = el('copyBtn').querySelector('[data-text]');
+      if (label) {
+        clearTimeout(copyIconTimer);
+        label.textContent = t.copied;
+        copyIconTimer = setTimeout(() => { label.textContent = tObj().copy; }, 1400);
+      }
+    }
+  } else {
+    showToast(t.copyFailed, 2400);
+  }
+}
+
+function buildPresetUrl() {
+  const base = location.protocol === 'file:'
+    ? 'https://peterkuo.github.io/pass-forge/'
+    : location.origin + location.pathname;
+  const params = new URLSearchParams();
+  const m = prefs.mode === 'check' ? lastGenMode : prefs.mode;
+  params.set('mode', m);
+  if (m === 'password') {
+    params.set('len', String(prefs.pw.length));
+    params.set('u', prefs.pw.upper ? '1' : '0');
+    params.set('l', prefs.pw.lower ? '1' : '0');
+    params.set('d', prefs.pw.digits ? '1' : '0');
+    params.set('s', prefs.pw.symbols ? '1' : '0');
+    if (prefs.pw.excludeAmbiguous) params.set('na', '1');
+    if (prefs.pw.groupBy4) params.set('g4', '1');
+  } else {
+    params.set('words', String(prefs.pp.words));
+    params.set('sep', prefs.pp.separator === ' ' ? 'space' : prefs.pp.separator === '' ? 'none' : prefs.pp.separator);
+    params.set('cap', prefs.pp.capitalize ? '1' : '0');
+    params.set('digit', prefs.pp.includeDigit ? '1' : '0');
+  }
+  return base + '?' + params.toString();
+}
+
+function translate() {
+  currentLang = choice || detectLanguage(navigator.languages, navigator.language);
+  const t = tObj();
+  document.documentElement.lang = currentLang;
+  document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appName;
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  for (const id of ['language', 'help', 'close']) el(id).setAttribute('aria-label', t[id]);
+  el('lenDec').setAttribute('aria-label', t.decreaseLen);
+  el('lenInc').setAttribute('aria-label', t.increaseLen);
+  el('wordDec').setAttribute('aria-label', t.decreaseWords);
+  el('wordInc').setAttribute('aria-label', t.increaseWords);
+  el('sharePresetBtn').setAttribute('aria-label', t.sharePreset);
+  el('sharePresetBtn').title = t.sharePreset;
+  const shown = el('checkToggle').getAttribute('aria-pressed') === 'true';
+  el('checkToggle').setAttribute('aria-label', shown ? t.checkHide : t.checkShow);
+  el('checkClear').setAttribute('aria-label', t.checkClear);
+  el('checkInput').placeholder = t.checkPlaceholder;
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key] !== undefined) node.textContent = t[key];
+  }
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'pass-forge', v: ver, lang: currentLang });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+
+  renderHistory();
+  renderActiveView();
+}
+
+// Event bindings
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  try {
+    if (choice) localStorage.setItem(langStorageKey, choice);
+    else localStorage.removeItem(langStorageKey);
+  } catch {}
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => { if (!choice) translate(); });
+el('help').onclick = () => dialog.showModal();
+
+// Mode switching
+function switchMode(mode) {
+  prefs.mode = mode;
+  syncControlsFromPrefs();
+  savePrefs();
+  if (mode === 'check') renderActiveView();
+  else {
+    lastGenMode = mode;
+    generateCurrent();
+  }
+}
+el('tabPassword').onclick = () => switchMode('password');
+el('tabPassphrase').onclick = () => switchMode('passphrase');
+el('tabCheck').onclick = () => switchMode('check');
+
+// Primary actions
+el('copyBtn').onclick = () => {
+  const val = prefs.mode === 'check' ? el('checkInput').value : currentResult?.value;
+  copyText(val, true);
+};
+el('regenBtn').onclick = () => {
+  if (prefs.mode === 'check') {
+    prefs.mode = lastGenMode;
+    syncControlsFromPrefs();
+  }
+  generateCurrent();
+};
+el('sharePresetBtn').onclick = async () => {
+  const url = buildPresetUrl();
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      await navigator.clipboard.writeText(url);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '-9999px';
+      document.body.append(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      ta.remove();
+    } catch {}
+  }
+  showToast(ok ? tObj().presetCopied : tObj().copyFailed, 2200);
+};
+
+// Password controls
+function setPwLen(n) {
+  prefs.pw.length = Math.max(8, Math.min(64, Math.round(n)));
+  syncControlsFromPrefs();
+  savePrefs();
+  generateCurrent();
+}
+el('pwLen').oninput = () => setPwLen(Number(el('pwLen').value));
+el('lenDec').onclick = () => setPwLen(prefs.pw.length - 1);
+el('lenInc').onclick = () => setPwLen(prefs.pw.length + 1);
+
+const charsetInputs = [
+  ['optUpper', 'upper'],
+  ['optLower', 'lower'],
+  ['optDigits', 'digits'],
+  ['optSymbols', 'symbols']
+];
+for (const [id, key] of charsetInputs) {
+  el(id).onchange = () => {
+    const next = el(id).checked;
+    const activeCount = charsetInputs.filter(([, k]) => prefs.pw[k]).length;
+    if (!next && activeCount <= 1) {
+      el(id).checked = true;
+      showToast(tObj().needOneCharset);
+      return;
+    }
+    prefs.pw[key] = next;
+    savePrefs();
+    generateCurrent();
+  };
+}
+el('optNoAmbig').onchange = () => {
+  prefs.pw.excludeAmbiguous = el('optNoAmbig').checked;
+  savePrefs();
+  generateCurrent();
+};
+el('optGroup4').onchange = () => {
+  prefs.pw.groupBy4 = el('optGroup4').checked;
+  savePrefs();
+  generateCurrent();
+};
+
+// Passphrase controls
+function setPpWords(n) {
+  prefs.pp.words = Math.max(3, Math.min(16, Math.round(n)));
+  syncControlsFromPrefs();
+  savePrefs();
+  generateCurrent();
+}
+el('ppWords').oninput = () => setPpWords(Number(el('ppWords').value));
+el('wordDec').onclick = () => setPpWords(prefs.pp.words - 1);
+el('wordInc').onclick = () => setPpWords(prefs.pp.words + 1);
+
+for (const btn of document.querySelectorAll('#sepGroup .sep-btn')) {
+  btn.onclick = () => {
+    prefs.pp.separator = btn.dataset.sep;
+    syncControlsFromPrefs();
+    savePrefs();
+    generateCurrent();
+  };
+}
+el('optCap').onchange = () => {
+  prefs.pp.capitalize = el('optCap').checked;
+  savePrefs();
+  generateCurrent();
+};
+el('optDigit').onchange = () => {
+  prefs.pp.includeDigit = el('optDigit').checked;
+  savePrefs();
+  generateCurrent();
+};
+
+// Check controls
+el('checkInput').oninput = () => renderActiveView();
+el('checkToggle').onclick = () => {
+  const input = el('checkInput');
+  const nextShow = input.type === 'password';
+  input.type = nextShow ? 'text' : 'password';
+  el('checkToggle').setAttribute('aria-pressed', String(nextShow));
+  el('checkToggle').setAttribute('aria-label', nextShow ? tObj().checkHide : tObj().checkShow);
+  renderActiveView();
+};
+el('checkClear').onclick = () => {
+  el('checkInput').value = '';
+  el('checkInput').focus();
+  renderActiveView();
+};
+
+// History controls
+el('clearHistory').onclick = () => {
+  sessionHistory = [];
+  renderHistory();
+  showToast(tObj().historyCleared);
+};
+
+// Init
+syncControlsFromPrefs();
+translate();
+if (prefs.mode === 'check') {
+  // Pre-seed one fresh generated password in background memory so switching back is instant
+  try {
+    currentResult = Forge.generatePassword(prefs.pw);
+    pushHistory(currentResult);
+  } catch {}
+  renderActiveView();
+} else {
+  generateCurrent();
+}
+</script>
+</body>
+</html>
