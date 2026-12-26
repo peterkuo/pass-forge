@@ -70,3 +70,11 @@ node ../webapp-kit/tools/stability-smoke.mjs pass-forge
 
 - 本版標記為 `v001 · Beta`，轉正前建議補做 Persona QA 與實機檢視各語系長字排版。
 - **下一步**：由常駐窗口「**GH 發布員**」依單線佇列建立 `peterkuo/pass-forge`、推送 `main`、啟用 Pages、驗證線上版號與投遞 `directory-queue`。
+
+## GitHub 發布紀錄（GH 發布員）
+- **發布時間**：2026-12-26T10:59:30.818Z
+- **GitHub 儲存庫**：https://github.com/peterkuo/pass-forge（Public，分支 `main`）
+- **Pages 來源**：`main` 根目錄（`/`）
+- **正式網址**：https://peterkuo.github.io/pass-forge/
+- **發布版號**：v001
+- **公關佇列**：已透過 `publish-app.mjs pass-forge --sync --queue` 投遞至 `webApps` 待合批收錄。
