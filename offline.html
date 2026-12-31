@@ -1021,6 +1021,7 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.78rem; }
     <p data-text="helpPrivacy"></p>
     <p data-text="fixedVersion"></p>
     <footer>
+      <p class="help-share-row"><button type="button" id="helpShareApp" class="help-share-app" data-text="shareApp">Share this app</button></p>
       <p data-text="author"></p>
       <div class="footer-links">
         <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=pass-forge&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
@@ -1050,7 +1051,7 @@ SOFTWARE.</pre></details>
   </dialog>
   <div id="toast" popover="manual" role="status" aria-live="polite"></div>
 <script>
-const RELEASE = 'v002';
+const RELEASE = 'v003';
 </script>
 <script>
 'use strict';
@@ -1159,7 +1160,8 @@ const messages = {
     "helpAbout": "Pass Forge generates random passwords and Diceware passphrases entirely in your browser using the Web Crypto API (rejection sampling, zero modulo bias).",
     "helpMath": "Password entropy uses exact inclusion-exclusion over the active character pools. Passphrases use an original 2,048-word local list (11.0 bits/word); capitalization and fixed separators count as 0 extra bits for honesty.",
     "helpPrivacy": "Zero backend, zero accounts, zero uploads. Generated values and check inputs stay strictly in memory and are never written to browser storage or shared links.",
-    "cryptoUnavailable": "Web Crypto API is unavailable in this browser."
+    "cryptoUnavailable": "Web Crypto API is unavailable in this browser.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -1264,7 +1266,8 @@ const messages = {
     "helpAbout": "強密碼產生器完全在瀏覽器端使用 Web Crypto API（拒絕採樣、無模數偏差）產生真隨機密碼與 Diceware 記憶詞組。",
     "helpMath": "隨機密碼以排容原理精確計算真實熵值；記憶詞組使用原創 2,048 詞表（每詞 11.0 位元），首字母大寫與固定分隔符皆誠實計為 0 額外位元。",
     "helpPrivacy": "零後端、免登入、零上傳。產生的密碼與檢測輸入僅存於記憶體，絕不寫入瀏覽器儲存空間或分享連結。",
-    "cryptoUnavailable": "此瀏覽器不支援 Web Crypto API。"
+    "cryptoUnavailable": "此瀏覽器不支援 Web Crypto API。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -1369,7 +1372,8 @@ const messages = {
     "helpAbout": "使用浏览器 Web Crypto API（拒绝采样、无模数偏差）本地生成真随机密码与记忆词组。",
     "helpMath": "随机密码使用容斥原理精确计算熵值；词组采用原创 2,048 词表（11.0 位/词），大小写与固定分隔符计为 0 额外位。",
     "helpPrivacy": "零后端、免登录、零上传。密码与检测内容仅留内存，绝不写入浏览器存储空间或分享链接。",
-    "cryptoUnavailable": "此浏览器不支持 Web Crypto API。"
+    "cryptoUnavailable": "此浏览器不支持 Web Crypto API。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -1474,7 +1478,8 @@ const messages = {
     "helpAbout": "Web Crypto API（棄却サンプリング）を用い、ブラウザ内だけで安全なパスワードとパスフレーズを生成します。",
     "helpMath": "包除原理で正確なエントロピーを算出。パスフレーズは独自の2,048語リスト（11.0ビット/語）を使用し、大文字化と固定区切りは0ビットとして誠実に計算します。",
     "helpPrivacy": "サーバー不要・登録不要・送信ゼロ。生成結果と入力値はメモリ内のみに留まり、ブラウザ保存領域や共有リンクに含めません。",
-    "cryptoUnavailable": "Web Crypto API が利用できません。"
+    "cryptoUnavailable": "Web Crypto API が利用できません。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -1579,7 +1584,8 @@ const messages = {
     "helpAbout": "Web Crypto API(기각 샘플링)로 브라우저에서 직접 안전한 비밀번호와 암호문구를 생성합니다.",
     "helpMath": "포함-배제 원리로 정확한 엔트로피를 계산합니다. 고유 2,048 단어 목록(11.0비트/단어)을 쓰며 대문자화와 고정 구분자는 0비트로 계산합니다.",
     "helpPrivacy": "서버·계정·업로드 없음. 생성된 값과 입력은 메모리에만 남고 브라우저 저장소나 공유 링크에 저장되지 않습니다.",
-    "cryptoUnavailable": "이 브라우저는 Web Crypto API를 지원하지 않습니다."
+    "cryptoUnavailable": "이 브라우저는 Web Crypto API를 지원하지 않습니다.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -1684,7 +1690,8 @@ const messages = {
     "helpAbout": "Genera contraseñas y frases Diceware en tu navegador con Web Crypto API sin sesgo.",
     "helpMath": "Calcula entropía exacta por inclusión-exclusión. Lista original de 2.048 palabras (11,0 bits/palabra); mayúsculas y separadores fijos suman 0 bits.",
     "helpPrivacy": "Sin servidor, sin cuenta, sin envíos. Todo queda solo en memoria.",
-    "cryptoUnavailable": "Web Crypto API no está disponible."
+    "cryptoUnavailable": "Web Crypto API no está disponible.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -1789,7 +1796,8 @@ const messages = {
     "helpAbout": "Gera senhas e frases Diceware com Web Crypto API direto no navegador.",
     "helpMath": "Entropia exata por inclusão-exclusão e lista original de 2.048 palavras (11,0 bits/palavra).",
     "helpPrivacy": "Zero servidor, zero conta, zero upload. Tudo fica só na memória.",
-    "cryptoUnavailable": "Web Crypto API indisponível."
+    "cryptoUnavailable": "Web Crypto API indisponível.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -1894,7 +1902,8 @@ const messages = {
     "helpAbout": "Génère des mots de passe et phrases via Web Crypto API sans biais.",
     "helpMath": "Entropie exacte par inclusion-exclusion. Liste originale de 2 048 mots (11,0 bits/mot).",
     "helpPrivacy": "Zéro serveur, zéro compte, zéro envoi. Tout reste en mémoire.",
-    "cryptoUnavailable": "Web Crypto API indisponible."
+    "cryptoUnavailable": "Web Crypto API indisponible.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -1999,7 +2008,8 @@ const messages = {
     "helpAbout": "Erzeugt Passwörter und Passphrasen lokal über die Web Crypto API ohne Modulo-Bias.",
     "helpMath": "Exakte Entropie via Inklusion-Exklusion. Eigene 2.048-Wort-Liste (11,0 Bit/Wort).",
     "helpPrivacy": "Kein Server, kein Konto, kein Upload. Alles bleibt nur im Speicher.",
-    "cryptoUnavailable": "Web Crypto API nicht verfügbar."
+    "cryptoUnavailable": "Web Crypto API nicht verfügbar.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -2104,7 +2114,8 @@ const messages = {
     "helpAbout": "Genera password e frasi Diceware con Web Crypto API nel browser.",
     "helpMath": "Entropia esatta tramite inclusione-esclusione. Lista originale da 2.048 parole (11,0 bit/parola).",
     "helpPrivacy": "Zero server, zero account, zero upload. Tutto resta solo in memoria.",
-    "cryptoUnavailable": "Web Crypto API non disponibile."
+    "cryptoUnavailable": "Web Crypto API non disponibile.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -2209,7 +2220,8 @@ const messages = {
     "helpAbout": "Генерация паролей и фраз через Web Crypto API без смещения.",
     "helpMath": "Точная энтропия по формуле включений-исключений. Словарь 2 048 слов (11,0 бит/слово).",
     "helpPrivacy": "Без сервера, аккаунтов и отправки данных. Всё только в памяти.",
-    "cryptoUnavailable": "Web Crypto API недоступен."
+    "cryptoUnavailable": "Web Crypto API недоступен.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -2314,7 +2326,8 @@ const messages = {
     "helpAbout": "Web Crypto API ile tarayıcıda güvenli parola ve parola cümlesi üretir.",
     "helpMath": "Kesin entropi içerme-dışlama ilkesiyle hesaplanır. 2.048 kelimelik özgün liste (11,0 bit/kelime).",
     "helpPrivacy": "Sunucu, hesap ve yükleme yok. Veriler yalnızca bellekte kalır.",
-    "cryptoUnavailable": "Web Crypto API kullanılamıyor."
+    "cryptoUnavailable": "Web Crypto API kullanılamıyor.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -2419,7 +2432,8 @@ const messages = {
     "helpAbout": "ينشئ كلمات مرور وعبارات مرور عشوائية عبر Web Crypto API دون تحيز.",
     "helpMath": "إنتروبيا دقيقة بمبدأ الشمول والاستبعاد. قائمة أصلية من 2,048 كلمة (11.0 بت/كلمة).",
     "helpPrivacy": "دون خادم أو حساب أو رفع بيانات. كل شيء يبقى في الذاكرة فقط.",
-    "cryptoUnavailable": "واجهة Web Crypto API غير متاحة."
+    "cryptoUnavailable": "واجهة Web Crypto API غير متاحة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -2524,7 +2538,8 @@ const messages = {
     "helpAbout": "Web Crypto API से ब्राउज़र में ही सुरक्षित पासवर्ड और पासफ़्रेज़ बनाता है।",
     "helpMath": "सटीक एंट्रॉपी गणित और 2,048 शब्दों की मूल सूची (11.0 बिट/शब्द)।",
     "helpPrivacy": "कोई सर्वर, खाता या अपलोड नहीं। सब कुछ केवल मेमोरी में रहता है।",
-    "cryptoUnavailable": "Web Crypto API उपलब्ध नहीं है।"
+    "cryptoUnavailable": "Web Crypto API उपलब्ध नहीं है।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -2629,7 +2644,8 @@ const messages = {
     "helpAbout": "Web Crypto API দিয়ে ব্রাউজারেই নিরাপদ পাসওয়ার্ড ও পাসফ্রেজ তৈরি করে।",
     "helpMath": "সঠিক এন্ট্রপি গণনা ও ২,০৪৮ শব্দের নিজস্ব তালিকা (১১.০ বিট/শব্দ)।",
     "helpPrivacy": "সার্ভার, অ্যাকাউন্ট বা আপলোড নেই। সবই শুধু মেমোরিতে থাকে।",
-    "cryptoUnavailable": "Web Crypto API পাওয়া যায়নি।"
+    "cryptoUnavailable": "Web Crypto API পাওয়া যায়নি।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -2734,7 +2750,8 @@ const messages = {
     "helpAbout": "Membuat sandi dan frasa acak lewat Web Crypto API tanpa bias.",
     "helpMath": "Entropi eksak inklusi-eksklusi dengan daftar asli 2.048 kata (11,0 bit/kata).",
     "helpPrivacy": "Tanpa server, tanpa akun, tanpa unggahan. Hanya di memori.",
-    "cryptoUnavailable": "Web Crypto API tidak tersedia."
+    "cryptoUnavailable": "Web Crypto API tidak tersedia.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -2839,7 +2856,8 @@ const messages = {
     "helpAbout": "Tạo mật khẩu và cụm từ bằng Web Crypto API không thiên lệch.",
     "helpMath": "Entropy chính xác theo bao hàm-loại trừ. Danh sách gốc 2.048 từ (11,0 bit/từ).",
     "helpPrivacy": "Không máy chủ, không tài khoản, không tải lên. Chỉ trong bộ nhớ.",
-    "cryptoUnavailable": "Web Crypto API không khả dụng."
+    "cryptoUnavailable": "Web Crypto API không khả dụng.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -2944,7 +2962,8 @@ const messages = {
     "helpAbout": "สร้างรหัสผ่านและวลีด้วย Web Crypto API ในเบราว์เซอร์โดยตรง",
     "helpMath": "คำนวณเอนโทรปีแบบแม่นยำ พร้อมรายการคำต้นฉบับ 2,048 คำ (11.0 บิต/คำ)",
     "helpPrivacy": "ไร้เซิร์ฟเวอร์ ไร้บัญชี ไร้การอัปโหลด ทุกอย่างอยู่ในหน่วยความจำเท่านั้น",
-    "cryptoUnavailable": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API"
+    "cryptoUnavailable": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 
@@ -4172,6 +4191,20 @@ if (prefs.mode === 'check') {
 } else {
   generateCurrent();
 }
+
+;(() => {
+  const b = typeof document !== 'undefined' && document.getElementById('helpShareApp');
+  if (!b || b.dataset.boundShareApp) return;
+  b.dataset.boundShareApp = '1';
+  b.addEventListener('click', async () => {
+    const u = (location.protocol === 'http:' || location.protocol === 'https:') ? (location.origin + location.pathname) : location.href;
+    const title = document.title || '';
+    try {
+      if (navigator.share) { await navigator.share({ title, url: u }); return; }
+    } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(u); } catch { window.prompt('URL', u); }
+  });
+})();
 </script>
 </body>
 </html>
